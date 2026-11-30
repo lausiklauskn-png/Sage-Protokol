@@ -31,6 +31,19 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-11-30 · Modul 21: Bauregel nachgezogen, Whisper „Auf dem Gerät", gemeinsame Ablage geplant (Sitzung aus Rezeptbuch/Mixarium)
+
+- **Getan:** `docs/components/21_spracheingabe.md` auf den Code-Stand gebracht (zwölf Sprachen seit 2026-08-12,
+  `EU_ALT_MAX` = 3, `scriptMismatchHint`). Neu darin: dritter Weg **Whisper auf dem Gerät** mit Stufen, Pins,
+  Pflichten (Stille, Sprache, Hintergrund, Android-Mikrofon), **Geräte-Prüfung** (`speicherUrteil`), **Testfeld**
+  (nur gemessene Werte) und den Messungen. Neu: `docs/BAUREGEL_WHISPER_ABLAGE.md` (gemeinsamer Ordner
+  `Whisper-Sprachmodelle` für alle Pro-Apps, Klaus 2026-11-30; geplant, nicht gebaut). `MODUL-STAND.md` Zeile 21.
+- **Abgleich der Module:** in zehn App-Repos alle nummerierten Module byte-gleich mit Sage, außer `18_tool_pwa.js`
+  in Rezeptbuch und Mixarium (eine Fassung zurück, `PFLEGE-LISTE.md`). Modul 03 (eigener Server → `/models/` →
+  Hugging Face) war schon beschrieben.
+- **Offen:** Whisper in der APK am Tab S6 prüfen; dann die gemeinsame Ablage bauen (Rezeptbuch, Mixarium), danach
+  die übrigen Pro-Apps. Modul 18 in die zwei Apps nachziehen. Kein Modul-Code in `src/` geändert.
+
 ## 2026-11-26 · Startseite: Schwarzes Loch und SBKIM-Kette erst nach dem Laden (Sitzung aus Rezeptbuch/Mixarium)
 
 **Anlass:** Klaus' PageSpeed vom 26.11. (Handy 86, „Verzögerung beim Rendering 2.360 ms“ an `p.hero-claim`).
