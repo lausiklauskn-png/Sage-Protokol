@@ -85,7 +85,7 @@ Querverweise: [`HYBRID-MATCH-EINBAU.md`](../HYBRID-MATCH-EINBAU.md) ·
 
 ## Dritter Weg: Erkennung auf dem Gerät (Whisper) — Bauregel (Klaus 2026-11-30)
 
-**Stand:** gebaut und gemessen in Mein Rezeptbuch (PWA 0.21.0) und Mein Mixarium (PWA 10.0.0-vor52),
+**Stand:** gebaut und gemessen in Mein Rezeptbuch (PWA 0.21.0) und Mein Mixarium (PWA 10.0.0-vor52; seit vor59 mit Ablage, Testfeld in zwei Schritten und Arbeiter, siehe Bauplan unten),
 dort **im Küchen-Kern** `kern/oberflaeche/spracherkennung.mjs` (Kern 0.35.0), nicht in diesem Modul.
 Die beiden neuen Apps holen ihr Mikrofon aus dem Küchen-Kern; Modul 21 dient dort nur der alten App.
 **Für jede andere Pro-App mit Sprachmodul** (Familienakte, Private Brain, Privatakte, …) gilt diese
@@ -93,6 +93,39 @@ Bauregel; der Weg „geraet" kommt dort als dritte Engine neben `browser` und `e
 ist die Datei im Küchen-Kern (Rechnungen ohne DOM, Laden, Aufnahme) und `neu/spracherkennung.mjs` der
 beiden Apps (Gruppe, Testfeld). **Nicht zweimal bauen:** wer schon einen Lader für die Bedeutungsmodelle
 hat (Modul 03, Familienakte `browser-modelle.ts`, Private Brain `pro-geraet.js`), baut daran an.
+
+### Bauplan, Stand 2026-12-01 (am Galaxy Tab S6 bestätigt mit Mein Mixarium Pro 10.0.59)
+
+Verbindlich für **jede** Pro-App mit Spracherkennung (APK und Windows). Quelle zum Übernehmen ist Mein Mixarium `main`; der Brief für
+das Ausrollen steht in [`../BRIEF_NACHTSITZUNG_2026-12-01_SPRACHE-UND-BEDEUTUNG-ALLE-PRO-APPS.md`](../BRIEF_NACHTSITZUNG_2026-12-01_SPRACHE-UND-BEDEUTUNG-ALLE-PRO-APPS.md).
+
+| Baustein | Datei (Mixarium) | Pflicht |
+|---|---|---|
+| Rechnungen, Laden, Aufnahme, Arbeiter | `kern/oberflaeche/spracherkennung.mjs` (Kern 0.36.0) | byte-gleich übernehmen; in Apps ohne Küchen-Kern über die Engine `geraet` in diesem Modul |
+| Gemeinsame Ablage | `kern/oberflaeche/modellablage.mjs` | Regeln in [`../BAUREGEL_WHISPER_ABLAGE.md`](../BAUREGEL_WHISPER_ABLAGE.md) |
+| Android-Plugin „ModellAblage“ | `paket/android/ModellAblagePlugin.java.vorlage` | Ordnerwahl, Lesen als Datenstrom, Schreibkanal, Prüfsumme, COOP/COEP, Erlaubnis `mikrofon` |
+| Gruppe „Spracherkennung“ + Testfeld | `neu/spracherkennung.mjs` | im Aussehen der jeweiligen App |
+| „Modell arbeitet“ | `denkt()` in `neu/app.mjs` + `.denkt` in `app.css` | an jedem Mikrofon-Feld und bei der Sinn-Suche |
+
+**Was eine App damit kann:**
+1. **Wahl der Erkennung:** Google (ab Werk) oder „Auf dem Gerät“ (wählbar, sobald eine Stufe da ist); je Sprache umschaltbar.
+2. **Geräte-Prüfung und Vorschlag:** „Dieses Gerät: Gerätespeicher laut Browser … · passt / knapp / zu wenig“; Mittel ist „empfohlen“,
+   „knapp“/„zu wenig“ steht an der Stufe; „zu wenig“ warnt vor dem Laden, sperrt nicht.
+3. **Stufen laden** mit Pin und SHA-256 – vorher Blick in die gemeinsame Ablage: liegt die Stufe dort, wird sie übernommen.
+4. **Gemeinsame Ablage** `KI-Modelle/Whisper-Sprachmodelle` und `KI-Modelle/Bedeutungsmodelle` (auch für die Sinn-Suche), mit Umzug.
+5. **Testfeld:** Sprache, Beispielsatz, „Anderer Satz“, „Eigener Satz“; zwei Knöpfe **Google** und **Whisper**, jeder hört bis „Fertig“;
+   Ergebnis-Karten mit Dauer, Trefferquote, Kerne, Platz und „nehmen“. Nur gemessene Werte.
+6. **Whisper im Hintergrund** (Web Worker, Rückfall Hauptablauf); mehrere Kerne, wenn das Gerät sie zulässt (onnxruntime entscheidet).
+7. **Mikrofon-Erlaubnis vorab** über das Plugin; geht die App dabei zu, macht sie nach dem Start an derselben Stelle weiter.
+8. **„Modell lädt / erkennt / sucht … N s“** mit drei drehenden Punkten, ohne Neuzeichnen.
+
+**Gemessen am Tab S6 (30.11.2026):** Google 92–93 %, 0,0–0,5 s · Mittel 60–87 %, 59–68 s, **1 Kern** (die WebView lässt nicht mehr
+zu) · Umzug von Mittel und Bedeutungsmodell auf die SD-Karte bestätigt. Im Testbrowser mit Isolation: 4 Kerne, etwa doppelt so schnell.
+Groß ist nirgends gemessen; es wäre genauer, aber deutlich langsamer (Encoder etwa 7-mal so schwer) und am Tab S6 „knapp“.
+
+**Benannte Grenzen:** Windows-Ablage noch nicht gebaut · schneller am Tab S6 nur mit eigenem Rechenbaustein in der APK (nicht gebaut) ·
+Whisper rechnet immer ein 30-s-Fenster · „200ml“ zusammengeschrieben wird in der Trefferquote noch nicht angeglichen · ob Modul 03 das
+Bedeutungsmodell beim Lesen aus dem Ordner zusätzlich im Browser-Speicher ablegt, ist nicht gemessen.
 
 ### Stufen (fest gepinnt)
 
