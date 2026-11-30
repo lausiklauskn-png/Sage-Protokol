@@ -142,7 +142,12 @@ das Testfeld.
 In den Einstellungen, Gruppe „Spracherkennung", aufklappbar:
 - **Sprache des Satzes** wählbar (alle Sprachen der App), **Beispielsatz** aus `PROBESAETZE[art]`
   (`kueche` oder `bar`, mit Mengen, Zutaten, Zeiten), **„Anderer Satz"**, **„Eigener Satz"**.
-- **Einmal sprechen** → Google **und** jede geladene Stufe erkennen dieselbe Aufnahme, nebeneinander.
+- **Nacheinander, nicht gleichzeitig** (Tab S6, 30.11.2026: unter Android hat das Mikrofon nur einer, und Google nimmt keine
+  fertige Aufnahme an): zuerst die oben gewählte Erkennung, dann die andere. Den Satz spricht man zweimal; der Hinweis dazu steht
+  darüber. ⚠ Die frühere Regel „einmal sprechen, alle nebeneinander“ ist damit ersetzt.
+- **Trefferquote nach Vorkommen** (ein Wort des Satzes zählt, wenn es im erkannten Text vorkommt, gleich an welcher Stelle). Vorher
+  Levenshtein über Wörter: zerteilte Wörter ergaben 0 % trotz fünf richtiger Wörter.
+- **Jedes Mikrofon zeigt, was das Modell tut**: drei drehende Punkte, „Modell lädt …“ / „Modell erkennt …“ und die laufenden Sekunden.
 - Spalten: erkannter Text · **Dauer** (Ende des Sprechens bis Text) · **Trefferquote** (Anteil der Wörter
   des Satzes, die richtig ankamen) · **Platz** (was die Stufe belegt) · „Diese Stufe nehmen".
 - **Nur gemessene Werte.** Ohne Text keine Zahl (0 % wäre keine Messung); vor dem Sprechen steht „—".
