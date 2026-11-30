@@ -23,6 +23,15 @@ gebaut wird, entscheidet Klaus.
 
 ## Offen
 
+### 38 · Modul 18 in Rezeptbuch und Mixarium eine Fassung zurück (gefunden 2026-11-30)
+
+Verglichen am 2026-11-30 (`origin/main`): in Mein Rezeptbuch und Mein Mixarium sind 17 von 18 Modul-Dateien
+byte-gleich mit `src/modules/`, **`18_tool_pwa.js` nicht**. Den Apps fehlen nur die Pflege-Ergänzungen vom
+2026-05-28 (Handshake-Wartezeit 5 min, Ladebalken beim Embedding-Download, pulsierender Lade-Status);
+eigene Änderungen tragen sie nicht. Weg: `node tools/kanon-verteilen.mjs --nur 18_tool_pwa`, mit Probenlauf
+in beiden Apps. In Private-Akte, Meine-Familienakte, Privat-Brain-Pro, Familienbuero-Pro, Workflow-PDF-Pro,
+PseudoDoc, family-project und Datei-Organizer sind alle nummerierten Module byte-gleich mit Sage.
+
 ### 1 · `npm test` in Privat-Brain bricht vor dem Ende ab
 
 **Gemessen 2026-09-16.** `tools/e2e-siegel.mjs` hat **vier vorbestehende Rote**
