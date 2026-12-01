@@ -48,7 +48,7 @@ Die Sitzung darf Schlüssel **nie** selbst erzeugen oder im Chat sehen.
   installieren.
 - In dieser Nachtsitzung sind signierte, **nicht veröffentlichte** Fassungen entstanden (Rezeptbuch 0.22.0, Mixarium 10.0.60,
   Familienakte 2.28.87, Private Brain Pro 1.0.62, Datei-Organizer 0.4.32, Workflow PDF Pro 1.0.21, BookLedgerPro 0.1.20,
-  Familienbüro 0.1.4, Private Akte siehe dort). Ausgeben nur mit Klaus' Wort; jede neue Fassung über diesem Stand.
+  Familienbüro 0.1.4, Private Akte 0.9.19). Ausgeben nur mit Klaus' Wort; jede neue Fassung über diesem Stand.
 - Die Release-Workflows haben jetzt einen Weg „nur signieren, nur Lauf-Anhang“ (`nur_anhang`, `veroeffentlichen=nein`, `signieren=ja`,
   `dry_run`). Der Feed-Schritt darf nur im Veröffentlichen-Zweig laufen.
 - Proben je App: Feed mit Wegwerf-Schlüssel prüfen (falsche Unterschrift → abgelehnt, fremde App → abgelehnt), Fähnchen im Browser mit

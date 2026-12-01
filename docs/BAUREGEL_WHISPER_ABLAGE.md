@@ -128,7 +128,7 @@ ist stattdessen der Kern mit Pin – dieselbe Rechnung, dieselbe Ablage, dieselb
 | Workflow PDF Pro | 1.0.21 | ja | ja (Knopf „In die Ablage holen“) | über Service Worker vermutlich nicht → 1 Kern | Lauf 46540456017 |
 | BookLedgerPro | 0.1.20 | ja | ja (Belegsuche) | ja, auf jeder eigenen Seite | Lauf 46534934782 |
 | Familienbüro Pro | 0.1.4 | ja | – (keine Bedeutungssuche) | **nein** (Editor-Rahmen) → 1 Kern | Lauf 46537138168 |
-| Private Akte | siehe Brief Update-Fähnchen | | | | |
+| Private Akte | 0.9.19 | ja (über den Klon Private Brain Pro im Rahmen) | im Rahmen ja; die eigene Bedeutungssuche der Hülle nicht angeschlossen | **nein** (Rahmen) → 1 Kern | Lauf 46546486441 |
 
 Familienbüro bekam dabei überhaupt erst ein Diktat: Mikrofon + Sprachmarke oben rechts in jedem Editor (Text, Tabelle, Folien),
 Text an der Cursorstelle.
