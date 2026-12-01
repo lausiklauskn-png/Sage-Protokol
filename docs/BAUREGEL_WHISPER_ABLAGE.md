@@ -1,6 +1,6 @@
 # Bauregel: gemeinsame Ablage der Sprachmodelle (Whisper) für alle Pro-Apps
 
-> **Stand 2026-12-01: gebaut in Mein Mixarium (Android-APK) und am Galaxy Tab S6 bestätigt** (Mixarium 10.0.59, Klaus 30.11.2026 23:21:
+> **Stand 2026-12-01 (Nacht): in alle Pro-Apps ausgerollt, siehe Abschnitt „Ausgerollt in alle Pro-Apps“.** Zuerst gebaut in Mein Mixarium (Android-APK) und am Galaxy Tab S6 bestätigt** (Mixarium 10.0.59, Klaus 30.11.2026 23:21:
 > Ordner `KI-Modelle` auf der SD-Karte gewählt, Mittel zog aus dem App-Speicher um, „Platz 249 MB“ statt 252, Erkennung läuft aus dem
 > Ordner). Entschieden von Klaus
 > am 2026-11-30, gebaut am 2026-12-01 (Mixarium PWA 10.0.0-vor53, Kern 0.36.0 als Vorlauf). Danach Mein Rezeptbuch und jede
@@ -106,3 +106,44 @@ Unterordner-Inhalt = die Dateien genau so, wie sie unter `…/resolve/<revision>
 - **Windows:** eigener Weg (ein gewählter Ordner im Dateisystem); gleiche Namen und gleiche `LIESMICH.txt`.
 - **Prüfung bleibt Pflicht**, auch bei „nicht groß testen" (Klaus 2026-11-30): Prüfsumme beim Laden und ein
   kurzer Start je APK. Stufe Groß ist nirgends gemessen und bleibt am Tab S6 als „knapp" markiert.
+
+## Ausgerollt in alle Pro-Apps (Nachtsitzung 2026-12-01)
+
+Ein Kern, eine Quelle: **Mein Rezeptbuch `kern/oberflaeche/` @ `43f935b` (Kern 0.36.0)** – `sprache.mjs`, `spracherkennung.mjs`,
+`modellablage.mjs`. Apps ohne Küchen-Kern tragen diese drei Dateien **byte-gleich mit Pin** (`HERKUNFT.json`) und ziehen sie mit
+`tools/sprachkern-nachziehen.mjs [--pruefen]` nach (die Prüfung läuft in Bau/CI). Das Android-Plugin ist je App aus
+`Mein-Mixarium/paket/android/ModellAblagePlugin.java.vorlage` @ `76326c5` erzeugt (nur das Paket ersetzt).
+
+**Entscheidung (benannt):** Whisper kam **nicht** als Engine `geraet` in Modul 21. Die Mikrofone dieser Apps laufen nicht über
+Modul 21 (ProSpeech, FamilienakteSpeech, DoSpeech, BlpSpeech, eigene Diktate); eine Engine dort hätte keine App erreicht. Gemeinsam
+ist stattdessen der Kern mit Pin – dieselbe Rechnung, dieselbe Ablage, dieselben Stufen und Prüfsummen.
+
+| App | Fassung | Ablage (APK) | Bedeutungsmodell aus `KI-Modelle/Bedeutungsmodelle` | COOP/COEP | signierte APK (Lauf-Anhang) |
+|---|---|---|---|---|---|
+| Mein Rezeptbuch | 0.22.0 | ja | ja (Sinn-Suche) | ja | Lauf 46532970816 |
+| Mein Mixarium | 10.0.60 | ja | ja | ja | Lauf 46533506517 |
+| Meine Familienakte | 2.28.87 | ja | nur ablegen; lesen erst nach Nachzug von FamilyModels aus Private Brain 1.0.62 | **nein** (Rahmen, Anmeldefenster) → 1 Kern | Lauf 46540533660 |
+| Private Brain Pro | 1.0.62 | ja (Plugin im Paket `de.familyprojekt.modellablage`, per Reflexion) | ja (e5-small; base/large bleiben im App-Speicher) | nur bei „Auf dem Gerät“ | Lauf 46539844511 |
+| Datei-Organizer | 0.4.32 | ja | – (keine Bedeutungssuche) | ja | Lauf 46535202384 |
+| Workflow PDF Pro | 1.0.21 | ja | ja (Knopf „In die Ablage holen“) | über Service Worker vermutlich nicht → 1 Kern | Lauf 46540456017 |
+| BookLedgerPro | 0.1.20 | ja | ja (Belegsuche) | ja, auf jeder eigenen Seite | Lauf 46534934782 |
+| Familienbüro Pro | 0.1.4 | ja | – (keine Bedeutungssuche) | **nein** (Editor-Rahmen) → 1 Kern | Lauf 46537138168 |
+| Private Akte | siehe Brief Update-Fähnchen | | | | |
+
+Familienbüro bekam dabei überhaupt erst ein Diktat: Mikrofon + Sprachmarke oben rechts in jedem Editor (Text, Tabelle, Folien),
+Text an der Cursorstelle.
+
+**Gelernt beim Ausrollen:**
+- **Fast jede App ersetzt den WebViewClient selbst** (Mail-Links, eigene Abfänger). Das Plugin darf darum keinen eigenen setzen; die
+  App ruft `abfangen()`/`isolieren()` aus ihrem vorhandenen Abfänger auf – und, wo ein Service Worker die Seite bedient, auch aus dem
+  ServiceWorkerClient. Proben dafür: „mit `setWebViewClient` im Plugin → rot“.
+- **COOP/COEP bricht eingebettete Rahmen und Anmeldefenster.** Wo die App solche hat, bleibt es aus; Whisper rechnet dann auf einem Kern
+  (am Tab S6 ohnehin nur einer).
+- **„Signiert, aber nicht veröffentlicht“ fehlte in fast jedem Release-Workflow** – ergänzt als Eingang `nur_anhang` / `veroeffentlichen=nein`
+  / `signieren=ja` / `dry_run`: signieren, im Emulator überinstallieren, nur als Lauf-Anhang hochladen.
+- **`handy/android/` stand in `.gitignore`** (Familienbüro): Vorlagen fürs frisch erzeugte Android-Projekt nie dorthin legen.
+- **Maven Central drosselt** (Could not find …): einmal neu starten reichte jedes Mal.
+- Der Kern hat nur Küchen- und Bar-Sätze; Büro-Apps nehmen im Testfeld die Küchensätze oder „Eigener Satz“ (offen: Büro-Sätze im Kern).
+
+**Windows (alle Apps):** keine Ablage; Whisper liegt im Speicher der WebView wie in der PWA, die Gruppe zeigt kein „Ablage wählen“.
+Ob WebView2 das Mikrofon für Whisper freigibt, ist nirgends gemessen. Nichts davon ist am Gerät gemessen.
