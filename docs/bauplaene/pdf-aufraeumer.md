@@ -2,7 +2,7 @@
 
 ## Zweck
 - Gelöschte Seiten und Inhalte stecken nicht mehr in der weitergegebenen Datei. Im Zweifel nichts wegnehmen und es sagen.
-- Stand: **Fassung 7, auf main** (1.0.32, noch nicht veröffentlicht). Fassung 8 verworfen, 9 in Abnahme → nicht festschreiben.
+- Stand: **Fassung 7, auf main** (1.0.32, veröffentlicht 2026-12-22). Fassung 8 verworfen, 9 in Abnahme → nicht festschreiben.
 
 ## Aufbau
 - Kern `native/pro-pdf-rein.js` (braucht nur pdf-lib, keine Texte); byte-gleich übernehmen.
