@@ -31,6 +31,11 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Handy-Ränder: Lampenleiste und Mycel-Knopf (Bausitzung, Auftrag der Leitsitzung)
+- **Getan:** Module 17 und 23 bleiben im sicheren Bereich (`--sicher-*`, sonst `env(safe-area-inset-*)`/`--safe-area-inset-*`) und gehen unter offene Fenster der Seite; Mycel-Knopf von z-index 2147483600 auf 9990.
+- **Gemessen:** `smoke_handy_raender` 22/22 im Chromium mit gesetzten Rändern, hochkant und quer; alter Stand 22 rot. Nicht am Gerät gemessen.
+- **Offen:** Erkannt werden nur `dialog[open]`, `aria-modal`, `role="dialog"`. Nicht in die Apps verteilt.
+
 ## 2026-12-22 · KI-Richter nur noch mit Maske (Bausitzung, Auftrag der Leitsitzung)
 - **Getan:** Modul 04: Frage und Treffer-Titel gehen nur verdeckt an den KI-Anbieter (Modul 25 + Namensliste der App in `window.SAGE_KI_MASKE_NAMEN`); ohne Maske kein Netz-Zugriff. `window.SAGE_KI_RICHTER_AUS = true` schaltet ihn ab. Modul 23: Schalter ausgegraut mit Grund. Kopien in `such-tool/` und den Bündeln nachgezogen.
 - **Gemessen:** neue Probe `smoke_bau04k_richter_maske` 13/13; gegen den alten Stand 11 rot. `run_alle` 137 grün · 0 rot · 4 nicht lauffähig (Nachbar-Klone fehlen).

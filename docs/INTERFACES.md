@@ -8021,3 +8021,11 @@ zusichert, ohne ihn zu haben, ist schlimmer als keiner: er beruhigt.
 Merkmale aus der Tabelle oben. `tests/gegenprobe_kanon_wizard.sh` baut zu jedem
 Wächter einen Fehler ein; jeder **muss** genau die Probe mit dem Namen seiner
 Zusicherung umwerfen.
+
+## Schwebende Elemente (Modul 17, Modul 23 UI) — sicherer Bereich und Fenster (2026-12-22)
+
+- Lampenleiste und Mycel-Knopf bleiben innerhalb von `--sicher-oben/-unten/-links/-rechts`.
+  Fehlt eine Variable, gilt `max(env(safe-area-inset-*), var(--safe-area-inset-*))`.
+- Grund-z-index 9990 (Netz-Panel 9991). Ist ein `dialog[open]`, `[aria-modal="true"]` oder
+  `[role="dialog"]` der Seite sichtbar, gehen beide darunter; hat das Fenster keinen
+  z-index, werden sie solange verborgen.
