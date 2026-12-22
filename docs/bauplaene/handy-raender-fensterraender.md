@@ -2,7 +2,7 @@
 
 ## Zweck
 - Inhalt frei von Statusleiste, Handy-Tasten, Wischleiste, Aussparung, Fensterleiste, Tastatur.
-- Stand: **vor main**.
+- Stand: **auf main** (Workflow PDF Pro 1.0.32, noch nicht veröffentlicht).
 
 ## Aufbau
 - `android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java`, byte-gleich übernehmbar.
@@ -33,6 +33,6 @@
 - Laut WPP-Hauptsitzung gemessen: API 31, 32, 35, 36, 37 im Emulator; **nicht** Samsung/DeX, nicht am Gerät des Betreibers.
 
 ## Fundstellen
-- Workflow-PDF-Pro `69f31f3` (claude/wpp-132-decor) und `73da90e` (claude/wpp-1.0.32), Datei gleich:
+- Workflow-PDF-Pro main `6f9e518186d209ffda58ad41698882066d5462f0`:
   `android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java`, `android/app/src/test/java/de/familyprojekt/fenster/FensterRaenderTest.java`,
   `android/app/src/androidTest/java/de/familyprojekt/workflowpdf/pro/`, `capacitor.config.json`, `tools/native/prepare-web.mjs`

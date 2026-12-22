@@ -2,7 +2,7 @@
 
 ## Zweck
 - Gelöschte Seiten und Inhalte stecken nicht mehr in der weitergegebenen Datei. Im Zweifel nichts wegnehmen und es sagen.
-- Stand: **Fassung 7, vor main**. Fassung 8 verworfen, 9 in Abnahme → nicht festschreiben.
+- Stand: **Fassung 7, auf main** (1.0.32, noch nicht veröffentlicht). Fassung 8 verworfen, 9 in Abnahme → nicht festschreiben.
 
 ## Aufbau
 - Kern `native/pro-pdf-rein.js` (braucht nur pdf-lib, keine Texte); byte-gleich übernehmen.
@@ -34,5 +34,4 @@
 - `npm run test:pdf-rein`: `test-pdf-rein-laden`, `-faelle`, Browser-Probe und `gegenprobe-pdf-rein.mjs`.
 
 ## Fundstellen
-- Workflow-PDF-Pro `73da90e` (claude/wpp-1.0.32, vor main), Datei gleich in `69f31f3`: `docs/PDF-REIN.md`, `native/pro-pdf-rein.js`, `native/native-pdf-rein.js`
-- In main `f7a3d59` nicht vorhanden.
+- Workflow-PDF-Pro main `6f9e518186d209ffda58ad41698882066d5462f0`, `pro-pdf-rein.js` SHA-256 beginnt `e0e5edb6ad901759`: `docs/PDF-REIN.md`, `native/pro-pdf-rein.js`, `native/native-pdf-rein.js`

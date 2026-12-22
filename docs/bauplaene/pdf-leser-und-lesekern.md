@@ -35,4 +35,4 @@
 
 ## Fundstellen
 - Meine-Familienakte `ccf792f`: `stapel-werkzeug/pdf-leser.tsx`, `app/lesekern.ts`, `public/lesekern/`
-- Workflow-PDF-Pro `f7a3d59`, Stand vor main `73da90e` (claude/wpp-1.0.32): `native/lesekern/`, `native/native-lesekern.js`
+- Workflow-PDF-Pro main `6f9e518186d209ffda58ad41698882066d5462f0`: `native/lesekern/`, `native/native-lesekern.js`
