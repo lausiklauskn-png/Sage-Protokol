@@ -31,6 +31,10 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Baupläne je Werkzeug und Plan für die Zusammenarbeit über Geräte (Sage-Sitzung)
+- **Getan:** 15 Baupläne in [`bauplaene/`](bauplaene/README.md); [`PLAN_SITZUNGEN_UEBER_GERAETE.md`](PLAN_SITZUNGEN_UEBER_GERAETE.md) (Plan, nicht gebaut). App-Repos nur gelesen, keine Probe dort ausgeführt.
+- **Offen:** WPP-Fundstellen gelten „vor main“, bis 1.0.32 gemergt ist. Kochuhr und Textkern folgen.
+
 ## 2026-12-22 · Bewährte Funktionen festgehalten, veraltete Stellen berichtigt, Übergabe (Sage-Sitzung)
 - **Getan:** BAUREGELN § 10a; Karte 21, Brief Update-Fähnchen, Skills netz-karte-fenster und status-leiste-siegel (8 Module) berichtigt; Demo-/Testseiten auf KI-Direktaufrufe geprüft (nichts geändert). Protokoll: [`sessions/archiv/2026-12-22_uebergabe-sage-bauregeln.md`](sessions/archiv/2026-12-22_uebergabe-sage-bauregeln.md).
 - **Offen:** Modul 25 zieht Straßennamen nach, sobald FA #471 auf main ist (main-sha kommt von der Leitsitzung). Kimhub-Eintrag offen.
