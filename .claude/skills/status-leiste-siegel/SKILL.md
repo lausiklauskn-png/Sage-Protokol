@@ -60,6 +60,11 @@ Identitäts-Wechsler). Klone nur vergleichen; Abweichung = Klon aus Sage neu bes
 
 ## TEIL 1 — Die Status-Lampen-Leiste (immer sichtbar)
 
+> **Gilt nur für Netz-Apps** (Sage, Mycel-Karte, Kimboard, Kimseek, SB·KIMTool·Point).
+> **Arbeits-Apps** laden Modul 17 nicht und zeigen das Siegel klein in den Einstellungen:
+> [`docs/BAUREGEL_MYCEL_IM_HINTERGRUND.md`](../../../docs/BAUREGEL_MYCEL_IM_HINTERGRUND.md).
+> Maße und Ränder: [`docs/BAUREGELN.md`](../../../docs/BAUREGELN.md).
+
 Eine selbst-mountende, verschiebbare Lampen-Pille (Modul 17), die den Live-Zustand
 zeigt — **immer sichtbar, nicht im Siegel-Modal versteckt** (Klaus 2026-07-08).
 
@@ -112,7 +117,7 @@ Quelle `assets/sbkim-siegel-wappen.svg` — bei Änderungen **beide** nachziehen
 
 ## TEIL 3 — Verbindliche Lade-/Init-Reihenfolge
 
-**Modul 17 (Widget) MUSS VOR Modul 15/16 inited werden** — das Widget legt die
+**Wo Modul 17 (Widget) geladen wird, MUSS es VOR Modul 15/16 inited werden** — das Widget legt die
 Proxy-Spans `#lamp-fremd` + `#sbkim-siegel-badge` an, an die Membran + Siegel hängen.
 
 ```
@@ -270,7 +275,7 @@ Modal, bevor es fertig geladen hat.**
 ## Bauform-Checkliste (jedes Siegel)
 
 - [ ] Modul-Dateien byte-1:1 kopiert (17/15/16/07 + Kern 01–05), Drift-Guard-sha256 im Smoke.
-- [ ] Init-Reihenfolge Widget(17) → Membran(15) → Siegel(16) (+ Apoptose 07).
+- [ ] Netz-App: Init-Reihenfolge Widget(17) → Membran(15) → Siegel(16) (+ Apoptose 07). Arbeits-App: ohne 17, Anker im HTML.
 - [ ] **Modal-Inhalt injiziert** (MutationObserver): 🔑 **Andock-Wizard** als eigenes Modal
       (5 Bausteine: Identität · Spore signieren · Backup · Wiederherstellen · **Identitäts-Wechsler**) ·
       ✍ Semantik · 🛡 Schutz + `sicherheit.html`-Overlay · (⛨ Fremden Knoten andocken, wo gewünscht).
@@ -385,7 +390,7 @@ kein Weg.
 
 ## Kurz-Merksatz
 
-**Erst Widget (17), dann Membran (15) + Siegel (16).** Sieben Pflicht-Module → Bronze;
+**Netz-App: erst Widget (17), dann Membran (15) + Siegel (16). Arbeits-App: kein Widget, Anker selbst.** Sieben Pflicht-Module → Bronze;
 Handshake „established" → Gold. **Ins Siegel-Modal gehört das Andock-Werkzeug** — allen
 voran **der Andock-Wizard als eigenes Modal-Modul** (🔑 Identität & Spore: erzeugen ·
 signieren · Backup · wiederherstellen · **Identitäts-Wechsler**) · ✍ Beschreibung neu

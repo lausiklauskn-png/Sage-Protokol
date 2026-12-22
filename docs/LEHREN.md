@@ -285,8 +285,9 @@ sie ab. Sie ist kurz und sie ist aus Schaden entstanden.
 
 **Die zwei Listen sind NICHT dieselbe.** Modul 16 prüft für sein Siegel
 **acht** Module (01 · 02 · 03 · 04 · **05** · **05b** · 07 · 15). Ein
-arbeitender Knoten braucht **dreizehn**: dazu 16, 17, 23, 23-UI und
-`noble-secp256k1`. **Modul 05 und 05b sind Pflicht, nicht Zubehör:** ohne 05
+arbeitender Knoten braucht dazu 16, 23 und `noble-secp256k1`, mit Verbinden von
+Hand auch 23-UI. **Modul 17 nur in Netz-Apps** — Arbeits-Apps laden es seit dem
+2026-11-04 nicht ([`BAUREGEL_MYCEL_IM_HINTERGRUND.md`](BAUREGEL_MYCEL_IM_HINTERGRUND.md)). **Modul 05 und 05b sind Pflicht, nicht Zubehör:** ohne 05
 kein Handshake, ohne 05b kein Raum.
 
 **05b kam am 2026-08-16 in die Siegel-Liste — und das ist der Grund, warum es
@@ -310,8 +311,9 @@ Die vier Fallen, jede einmal teuer bezahlt und heute bewacht:
    der Andock-Wizard zeigt die Beschreibung einer anderen App.
 2. **Modul 05b geht NICHT über die Nachlade-Kette** — es ist ein ES-Modul mit
    relativem Import und braucht eine eigene `<script type="module">`-Zeile.
-3. **Modul 17 steht VOR 15 und 16** — es legt die Anker an; dahinter hängen
-   Lampe und Siegel **lautlos** ins Leere.
+3. **Die Anker müssen da sein, bevor 15 und 16 starten** — in Netz-Apps legt
+   sie Modul 17 an und steht deshalb VOR ihnen; ohne Modul 17 bringt die Seite
+   sie im HTML selbst mit. Sonst hängen Lampe und Siegel **lautlos** ins Leere.
 4. **Alles gehört in den Offline-Vorrat**, und wer eine `CORE`-Datei ändert,
    **erhöht die `CACHE_VERSION`**.
 

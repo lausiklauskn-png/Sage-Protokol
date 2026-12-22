@@ -1213,7 +1213,12 @@ Modul-Liste).
 
 ---
 
-### Schritt 12 — Floating-Widget (Modul 17, Endknoten-Standard)
+### Schritt 12 — Floating-Widget (Modul 17, nur Netz-Apps)
+
+> **Stand 2026-12-22:** Dieser Schritt gilt **nur für Netz-Apps** (Sage, Mycel-Karte,
+> Kimboard, Kimseek, SB·KIMTool·Point). **Arbeits-Apps überspringen ihn** und folgen
+> [`BAUREGEL_MYCEL_IM_HINTERGRUND.md`](../BAUREGEL_MYCEL_IM_HINTERGRUND.md); Maße und
+> Ränder: [`BAUREGELN.md`](../BAUREGELN.md). Die Überschrift hieß „Endknoten-Standard“.
 
 > **Pflege 2026-05-25 (PR #166–#169):** Endknoten-Standard für die
 > Render-Schicht der Module 15 + 16. Ersetzt die Navleisten-Mount-Pfade

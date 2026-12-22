@@ -170,13 +170,15 @@ schwebendes Fenster (Modul 17); sichtbar ist das Netz auf der Mycel-Karte. Regel
 [`docs/BAUREGEL_MYCEL_IM_HINTERGRUND.md`](docs/BAUREGEL_MYCEL_IM_HINTERGRUND.md).
 
 **Die zwei Listen sind nicht dieselbe:** Modul 16 prüft für sein Siegel **acht**
-Module (01·02·03·04·**05**·**05b**·07·15); ein arbeitender Knoten braucht **dreizehn**
-(dazu 16, 17, 23, 23-UI, `noble-secp256k1`).
+Module (01·02·03·04·**05**·**05b**·07·15); ein arbeitender Knoten braucht dazu 16, 23 und
+`noble-secp256k1`, mit Verbinden von Hand auch 23-UI. **Modul 17 nur in Netz-Apps** (Sage,
+Mycel-Karte, Kimboard, Kimseek, SB·KIMTool·Point), **nicht in Arbeits-Apps**
+([`docs/BAUREGELN.md`](docs/BAUREGELN.md) § 5).
 
 Vier Fallen, jede einmal teuer bezahlt — **wer eine App andockt, liest vorher
 [`docs/LEHREN.md` § 4](docs/LEHREN.md):** `window.SBKIM_DB_SUFFIX` gehört in den
-`<head>` · Modul 05b geht **nicht** über die Nachlade-Kette · Modul 17 steht **vor**
-15 und 16 · alles gehört in den Offline-Vorrat, und wer eine `CORE`-Datei ändert,
+`<head>` · Modul 05b geht **nicht** über die Nachlade-Kette · wo Modul 17 geladen wird,
+steht es **vor** 15 und 16 (sonst bringt die Seite die Anker selbst mit) · alles gehört in den Offline-Vorrat, und wer eine `CORE`-Datei ändert,
 erhöht die `CACHE_VERSION`.
 
 ## Heilige Tafeln
