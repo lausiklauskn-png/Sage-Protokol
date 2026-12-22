@@ -4,8 +4,8 @@ Nachschlagewerk: was eine neue App an Maßen, Leisten, Zuständen, Worten und Ba
 einhalten soll. **Stand 2026-12-22.** Zusammengetragen aus den App-Repos, dort nur gelesen.
 
 **So wird es gelesen**
-- Bei **Maßen und Zuständen** gilt die Familienakte (FA). Sonst gilt die neuere Fassung.
-- Jede Zeile nennt ihre Herkunft. Weicht eine App ab, steht das in § 12.
+- Die Regeln der Familienakte (FA, 2026-12-14, „gilt für alle Apps“) sind die Vorgabe. Sonst gilt die neuere Fassung.
+- Jede Zeile nennt ihre Herkunft. Weicht eine App ab, steht sie in § 12 als **anzugleichen** – keine zweite gültige Regel.
 - Werte sind aus Quelltext und Dokumenten gelesen, **nicht am Gerät nachgemessen**.
 - Farben, Logo, Gruppennamen und Ordnernamen bleiben je App eigen.
 - Ändert sich eine Regel in der Quelle, wird sie hier mit Datum nachgezogen.
@@ -40,7 +40,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 - Symbolknopf 28 × 28 px. Feldschrift .875rem.
 - Kein `min-height`, das nur Leerraum erzeugt. Gewonnener Platz rückt auf.
 - Listenkarte: Name und **eine** Unterzeile; alles Weitere hinter ⓘ oder Auge.
-- **Berührfläche ≥ 24 × 24 px** (WCAG 2.2). Kleine Optik darf unsichtbar vergrößert werden (`::after`). Sonst Fangzonen nur an Griffen (≥ 44 px, und nur wo darunter nichts Bedienbares liegt).
+- **Berührfläche: sichtbar ≥ 24 × 24 px** (WCAG 2.2). Die Fingerfläche kommt **nur über unsichtbaren Abstand** (`::after`), nie über die sichtbare Höhe; 44 px höchstens als unsichtbare Trefferfläche. Sonst Fangzonen nur an Griffen (≥ 44 px, und nur wo darunter nichts Bedienbares liegt).
 - Abweichung nur mit Kommentar im CSS **und** Eintrag in einer Ausnahmeliste mit Grund.
 
 *Herkunft: FA „Feste Höhen und Maße“, „Knopfmaß“; DO `KNOPFMASS.md`; WPP `native-dokument.css:169-171`; FA `tests/ui/_feste-hoehen.mjs`.*
@@ -49,7 +49,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 - Alles wächst mit dem Schriftregler **A··A (85–150 %)**; Schriftgrößen in `rem`. Grundschrift FA: 16 px / 1.52, Arial/Helvetica.
 - Stufen aus WPP: Titel Blatt 1.0625 · Name .9375 · Zeile .875 · Knopf .8125 · Zustand .75 · Nebentext .6875 rem.
-- Unter Android vergrößert die Systemschrift die Schrift, nicht die Kästen: bei 100/130/150 % prüfen.
+- Die App folgt **ihrem eigenen A··A**; der Android-Textzoom darf nicht zusätzlich wirken (er vergrößert Schrift, nicht Kästen). Bei 100/130/150 % prüfen.
 - Kontrast ≥ 4,5 (große Schrift 3), Deckkraft mitrechnen, je Farbthema prüfen.
 - Primärfarbe nur für den **einen** nächsten Schritt, Zerstörendes in Warnfarbe.
 - Liniensymbole, keine Emojis; jeder Symbolknopf hat `aria-label` und `title`.
@@ -85,9 +85,13 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 ## 5. Ränder, Unten, Schwebendes
 
+**Handy-Ränder im Android-Paket (freigegeben 2026-12-22)**
+- `FensterRaender.java` aus Workflow-PDF-Pro, byte-gleich mit Pin; Stand `claude/wpp-132-decor` @ 69f31f3, SHA-256 `64dca4481cfa50cc65c6c484a08bfc61fd1197e6ef81e9fcee22977ae511b2e7`; künftig der `main`-Stand von WPP 1.0.32.
+- `capacitor.config.json`: `"SystemBars": {"insetsHandling": "disable"}`; **kein** `viewport-fit=cover` im Paket. `env(safe-area-inset-*)` ist dort 0.
+
 - Namen in allen Apps: `--sicher-oben/-unten/-links/-rechts` = `max(env(safe-area-inset-*, 0px), var(--safe-area-inset-*, 0px))`. Stylesheets lesen **nur diese Namen**.
 - Eingebettet im Rahmen: `:root[data-sicher="aussen"]` setzt alle auf 0.
-- **Android-Paket:** kein `viewport-fit=cover`; `FensterRaender.java` (byte-gleich mit Pin, Quelle WPP `claude/wpp-132-decor` @ 69f31f3, künftig der `main`-Stand von WPP 1.0.32) setzt den Abstand am Inhalt, nie am Fenster; `"SystemBars": {"insetsHandling": "disable"}`.
+- `FensterRaender` setzt den Abstand am Inhalt, nie am Fenster; die Tastatur ersetzt den unteren Rand.
 - Browser/PWA: `viewport-fit=cover` und die `--sicher-*`-Namen.
 - Alles unten Fixierte liegt mindestens 8 px über der Systemleiste; am Seitenende Platz für den schwebenden Knopf.
 - Nur **eine** Leiste am unteren Rand zugleich.
@@ -109,7 +113,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 ## 7. Worte, Erklärungen, Fehler
 
-- **Auf dem Knopf steht, was der Tipp bewirkt.** Symbole zeigen den Ist-Zustand und täuschen keinen anderen vor.
+- **Auf dem Knopf steht, was passiert** (was der Tipp bewirkt, nicht der Ist-Zustand). Symbole zeigen den Ist-Zustand und täuschen keinen anderen vor.
 - Wenig Text. Erklärungen nur hinter **ⓘ**, anfangs zu, je Kasten eines; Warnungen und Zustände bleiben sichtbar.
 - ⓘ 22 px, Tippfläche unsichtbar vergrößert; Blase ≤ 300 px breit, scrollt, schließt bei Tipp daneben und Esc.
 - Kurzhinweise nur beim Verweilen mit Maus oder Stift, kein langer Druck.
@@ -133,7 +137,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 - **Nichts wartet still.** Je Vorgang genau ein benannter Balken mit „k von n“, „Abbrechen/Anhalten“; ohne Menge ein laufender Streifen. Speichern läuft still und meldet sich erst nach 1,2 s.
 - Nichts Rechenintensives läuft ohne sichtbaren Fortschritt und Ausschalter. (WPP startet Texterkennung beim Öffnen eines Scans und die Sicherheitsprüfung ab Werk selbst, auf Wunsch des Betreibers.)
-- Ein Original, aus dem niemand etwas herausgenommen hat, bleibt Byte für Byte. Gelöschte Seiten und Notizen dürfen nicht in der weitergegebenen Datei bleiben, sonst Warnung **vor** dem Weitergeben (WPP `docs/PDF-REIN.md`).
+- **Originale werden nie umgeschrieben; gereinigt wird nur beim Weitergeben.** Ein Original, aus dem niemand etwas herausgenommen hat, bleibt Byte für Byte. Gelöschte Seiten und Notizen dürfen nicht in der weitergegebenen Datei bleiben, sonst Warnung **vor** dem Weitergeben (WPP `docs/PDF-REIN.md`).
 - **Eingegebenes geht nie still verloren:** sofort als Entwurf sichern, × fragt nach.
 - Massen-Änderungen mit Vorschau (alt → neu) und „Rückgängig“. Rückfrage nur vor Unwiderruflichem.
 - Beim Hinzufügen nie still ersetzen (gleicher Name → „Name (2)“); Einspielen ergänzt nur.
@@ -147,7 +151,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 |---|---|---|
 | Netz-Module, Ladereihenfolge | DB-Suffix in den `<head>`, 05b fest einbinden | [`PFLICHT_MODULE.md`](PFLICHT_MODULE.md) |
 | Fremde Bausteine | byte-gleich mit Pin, nie in der Kopie ändern | WPP `docs/UEBERNAHME-ANDERE-APPS.md`, `tools/kanon-verteilen.mjs` |
-| KI-Aufrufe | nur auf Tipp; nur verdeckt (Modul 25 + Namensliste `SAGE_KI_MASKE_NAMEN`), Maske nicht geladen = nichts senden; die Maske deckt auch Tabellen und Sonderstriche, der Rückweg ist byte-gleich; Antwort ist Daten; die KI löscht und sendet nie | INTERFACES § Modul 04, Karte 04 § 04.K; PA/DO `CLAUDE.md` |
+| KI-Aufrufe | nur auf Tipp; nur verdeckt (Modul 25 + Namensliste `SAGE_KI_MASKE_NAMEN`), Maske nicht geladen = nichts senden; die Maske deckt auch Tabellen und Sonderstriche, der **Rückweg der Maske ist byte-gleich** (Platzhalter zurück in Klartext ohne Änderung am Rest); Antwort ist Daten; die KI löscht und sendet nie | INTERFACES § Modul 04, Karte 04 § 04.K; PA/DO `CLAUDE.md` |
 | Texterkennung | auf dem Gerät, PDF-Textebene zuerst, abbrechbar | DO `CLAUDE.md` 0.4.39 |
 | Spracheingabe, Modell-Ablage | fail-soft; ein Modell-Ordner für alle Apps | [`BAUREGEL_WHISPER_ABLAGE.md`](BAUREGEL_WHISPER_ABLAGE.md) |
 | Arbeitsplatz und Backup | Nutzer wählt den Speicher, nie den Ordner; Backup auf anderem Datenträger | PA/DO `CLAUDE.md` (03.12.) |
@@ -166,21 +170,25 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 *Herkunft: FA „Feste Höhen und Maße“; DO `KNOPFMASS.md` „Proben“; WPP `AGENTS.md`, `docs/MERGE-REGELN.md`.*
 
-## 12. Abweichungen und offene Punkte
+## 12. Anzugleichen (Stand 2026-12-22)
 
-| Thema | Hier gilt | Abweichend (Stand 2026-12-22) |
-|---|---|---|
-| Knopfhöhe | 28 / 32 | BLP 30; PBP 32 bzw. 44 (Finger); FBP 32 / 42; PA 30 / 26, rund 38 / 32; GEST 36 |
-| Berührfläche | ≥ 24, „nicht 44“ | BLP, PBP, FBP: 44 px bei Finger |
-| Symbolknopf | 28×28 | DO „Handy kompakt“ und CSS 32×32 |
-| Handy-Schwelle | 600 px | PA 700; BLP 640; PBP 650 |
-| Grundschrift | A··A, rem | PA 15 px px-basiert; WPP 15 px system-ui; DO erzwingt Android-Textzoom 100 %, PA folgt dem System |
-| ⓘ anfangs | zu | PBP offen und gemerkt; GEST nutzt „?“ |
-| `env()` direkt | nur `--sicher-*` | WPP 1.0.31 und PBP lesen `env()` noch selbst |
-| `viewport-fit=cover` im App-Paket | verboten | PBP und der PDF-Klon in FBP haben es, ohne `FensterRaender` |
-| Seitenleisten-Einträge | ≤ 32 px | FA `.seitenleiste-knoepfe` 44 px ohne Ausnahme-Eintrag |
-| Symbole | Linien, keine Emojis | GEST Phosphor mit Emojis; ältere PBP-Vorgabe Emoji-Leiste |
-| Installieren | Kopf und Einstellungen | family-project hinter ☰ |
+Diese Stellen weichen von der Regel ab. Sie sind **zu ändern**, nicht nachzuahmen. Hier wurde nichts geändert.
+
+| Regel | Anzugleichen: App und Fundstelle |
+|---|---|
+| Knopf 28, Hauptknopf 32 | BLP `assets/tokens.css:55` (30) · PBP `native/design-layout.css:2-3` (32/44) · FBP `public/app-tokens.css` (32/42) · PA `app.css` (30/26, rund 38/32) |
+| Sichtbar ≥ 24, Fingerfläche nur unsichtbar | BLP `tokens.css:56`, PBP `design-layout.css:2`, FBP `app-tokens.css:6` (44 px bei Finger) |
+| Symbolknopf 28×28 | DO `docs/KNOPFMASS.md` „Handy kompakt“ und CSS (32×32) |
+| Handy-Schwelle 600 px | PA `app.css` (700) · BLP (640) · PBP (650) |
+| rem und eigenes A··A | PA (px-basiert, folgt zusätzlich der Android-Schrift) |
+| ⓘ anfangs zu | PBP (offen und gemerkt) |
+| Nur `--sicher-*`, kein `env()` | WPP 1.0.31 `native-dokument.css:239,269`, `pro-copilot.css:7` · PBP |
+| Kein `viewport-fit=cover` im Android-Paket | PBP `index.html`, FBP `familienbuero/workflow-pdf/index.html` (Umstellung läuft) |
+| Listen und Leisten ≤ 32 px | FA `.seitenleiste-knoepfe` (`min-height: 44px`) |
+| Dauerhafte Android-Signatur | FBP `handy/LIESMICH.md` (veraltet; es gilt FBP `CLAUDE.md`) |
+| Sitzungen entscheiden selbst (18.12.); sichtbare Änderungen mit Bildern 360×740 und 1280×800 | ältere „erst auf Ja warten“-Stellen in DO und PA `CLAUDE.md` sind überholt |
+
+**Nicht entschieden:** Rezeptbuch und Mixarium haben eine eigene Gestaltung (GEST: Knopf 36 px, „?“ als Erklär-Zeichen, Phosphor-Symbole); ob sie angeglichen wird, ist offen. family-project hat „Installieren“ hinter ☰.
 
 **Noch nicht festgeschrieben** (in Arbeit, nicht am Gerät gesehen): WPP seitliche Werkzeugleiste (1.0.33), „Text ändern“, Scanner-Ansicht, Startbild.
 
