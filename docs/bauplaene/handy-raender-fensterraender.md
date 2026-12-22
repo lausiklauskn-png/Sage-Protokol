@@ -2,7 +2,7 @@
 
 ## Zweck
 - Inhalt frei von Statusleiste, Handy-Tasten, Wischleiste, Aussparung, Fensterleiste, Tastatur.
-- Stand: **auf main** (Workflow PDF Pro 1.0.32, noch nicht veröffentlicht).
+- Stand: **auf main** (Workflow PDF Pro 1.0.32, veröffentlicht 2026-12-22).
 
 ## Aufbau
 - `android/app/src/main/java/de/familyprojekt/fenster/FensterRaender.java`, byte-gleich übernehmbar.

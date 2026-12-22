@@ -30,7 +30,7 @@ Maße, Ränder, z-Ebenen: [`../BAUREGELN.md`](../BAUREGELN.md) §§ 3, 5. Proben
 
 ## Varianten (nicht selbst geprüft bzw. nur gelesen)
 - Rezeptbuch: fliegende Leiste links/rechts/unten, Wisch vom Rand (Code gelesen); FA-Regel „keine feste Leiste unten“ beachten.
-- Angabe der zuständigen Sitzung, nicht geprüft: Werkzeugleiste in Workflow-PDF-Pro, main `6f9e518` (1.0.32, `native/native-dokument.js/.css`): schwebend, an jeden Rand, einklappbar, drei Stufen (Symbol, Name, Beschreibung), Lage gemerkt; `npm run test:dokument-neu` samt `-gegenprobe`; noch nicht veröffentlicht, nicht am Gerät bestätigt. Späterer Umbau (1.0.33) hier bewusst nicht festgeschrieben.
+- Angabe der zuständigen Sitzung, nicht geprüft: Werkzeugleiste in Workflow-PDF-Pro, main `6f9e518` (1.0.32, `native/native-dokument.js/.css`): schwebend, an jeden Rand, einklappbar, drei Stufen (Symbol, Name, Beschreibung), Lage gemerkt; `npm run test:dokument-neu` samt `-gegenprobe`; mit 1.0.32 veröffentlicht, nicht am Gerät bestätigt. Späterer Umbau (1.0.33) hier bewusst nicht festgeschrieben.
 
 ## Proben
 - FA `tests/ui/kopfleiste-einrichten.test.mjs`, `griffe-131.test.mjs`

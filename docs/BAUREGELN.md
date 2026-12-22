@@ -99,7 +99,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 - Netz in Arbeits-Apps: **kein** schwebendes Netz-Widget → [`BAUREGEL_MYCEL_IM_HINTERGRUND.md`](BAUREGEL_MYCEL_IM_HINTERGRUND.md).
 - `style.cssText = …` löscht gesetzte Variablen — einzelne Eigenschaften setzen.
 
-*Herkunft: BLP `assets/tokens.css:59-62`, `CLAUDE.md` „Ränder des Systems“; WPP `CLAUDE.md` „Nichts mehr unter den Handy-Tasten“; FA „Unten frei“; Sage INTERFACES „Schwebende Elemente“. Die Android-Regeln sind auf WPP `main`, aber noch nicht veröffentlicht; gemessen im Emulator (API 31, 32, 36), nicht am Gerät, nicht in DeX.*
+*Herkunft: BLP `assets/tokens.css:59-62`, `CLAUDE.md` „Ränder des Systems“; WPP `CLAUDE.md` „Nichts mehr unter den Handy-Tasten“; FA „Unten frei“; Sage INTERFACES „Schwebende Elemente“. Die Android-Regeln sind mit WPP 1.0.32 veröffentlicht (laut WPP-Hauptsitzung); gemessen im Emulator (API 31, 32, 36), nicht am Gerät, nicht in DeX.*
 
 ## 6. Zustände
 
