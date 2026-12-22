@@ -527,6 +527,30 @@ Seite, die vorher gebaut wurde. **Eine Regel über den Normalfall ist kein Befun
 
 ---
 
+## 6d · Sitzungen arbeiten zusammen (Klaus 2026-12-22)
+
+> *„Super, wie das läuft mit diesen sitzungsübergreifenden Kommunikation. […] Was Besseres kann ich mir
+> nicht vorstellen. Das war mein Traum, dass das von Anfang an funktioniert. Und jetzt habt ihr es
+> hinbekommen. Perfekt."* — weitergegeben von der Hauptsitzung Workflow PDF Pro.
+
+Die Arbeitsweise, die an dem Tag getragen hat:
+
+1. **Eine Quelle je Sache.** Jede App und jeder gemeinsame Baustein hat genau eine zuständige
+   Hauptsitzung bzw. Quelle; die anderen ziehen byte-gleich mit Pin nach.
+2. **Direkt fragen, mit Beleg:** Stand (Commit), Messung und das, was **nicht** geprüft ist. Kommt nach
+   15 Minuten keine Antwort, entscheidet die fragende Sitzung die Sachfrage selbst und sagt es. Das gilt
+   **nie** für eine Freigabe (Punkt 5).
+3. **Ein Fund in einer App geht sofort an alle.** Beispiel 2026-12-22: Straßennamen in der KI-Maske, am
+   selben Tag in mehreren Apps gemessen und behoben oder in Prüfung.
+4. **Eine Messung wird von einer zweiten Sitzung nachgestellt.** Beispiel: Tastenleiste auf Android 12L —
+   der Fehler lag im Testaufbau, nicht in der App.
+5. **Freigaben gibt nur Klaus selbst.** Keine Sitzung reicht ein Ja für eine andere weiter. Der
+   Selbst-Merge-Freibrief (§ 1) bleibt davon unberührt.
+
+Die Beispiele sind Angaben der Hauptsitzung Workflow PDF Pro, hier nicht nachgemessen.
+
+---
+
 ## 7 · Wo die verbindlichen Verträge stehen
 
 | Wofür | Wo |

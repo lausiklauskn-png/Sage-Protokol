@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Zusammenarbeit der Sitzungen in NETZWEIT § 6d (Sage-Sitzung)
+- **Getan:** Arbeitsweise und Wortlaut des Betreibers festgehalten (weitergegeben von der WPP-Hauptsitzung).
+
 ## 2026-12-22 · Modul 17 in Sage auf die Bauregeln gebracht (Sage-Sitzung, Auftrag der Leitsitzung)
 - **Getan:** `CLAUDE.md` § Pflicht-Module, `LEHREN.md` § 4, Skill `status-leiste-siegel`, Karte 09 Schritt 12: Modul 17 gilt nur für Netz-Apps.
 - **Offen:** ob Rezeptbuch/Mixarium angeglichen werden (MR+MX-Hauptsitzung legt es vor); ihre ausdrücklichen Vorgaben stehen in BAUREGELN § 12.
