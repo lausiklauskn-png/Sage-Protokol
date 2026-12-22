@@ -188,7 +188,17 @@ Diese Stellen weichen von der Regel ab. Sie sind **zu ändern**, nicht nachzuahm
 | Dauerhafte Android-Signatur | FBP `handy/LIESMICH.md` (veraltet; es gilt FBP `CLAUDE.md`) |
 | Sitzungen entscheiden selbst (18.12.); sichtbare Änderungen mit Bildern 360×740 und 1280×800 | ältere „erst auf Ja warten“-Stellen in DO und PA `CLAUDE.md` sind überholt |
 
-**Nicht entschieden:** Rezeptbuch und Mixarium haben eine eigene Gestaltung (GEST: Knopf 36 px, „?“ als Erklär-Zeichen, Phosphor-Symbole); ob sie angeglichen wird, ist offen. family-project hat „Installieren“ hinter ☰.
+**Nicht entschieden:** Rezeptbuch und Mixarium haben eine eigene Gestaltung (GEST: Knopf 36 px, „?“ als Erklär-Zeichen, Phosphor-Symbole); ob sie angeglichen wird, ist offen (die Hauptsitzung dieser Apps legt es dem Betreiber vor). Knopfgröße, „?“ und Phosphor stammen aus früheren Sitzungen, eine ausdrückliche Vorgabe dazu ist nicht belegt.
+
+Ausdrücklich für diese beiden Apps vorgegeben (laut ihrer Hauptsitzung, 2026-12-22; sie gelten dort, nicht netzweit):
+- Logo im Kopf 42 px (08.12.); die Kopfhöhe 52 px ist Bestand, keine Vorgabe.
+- Seitenleiste frei ziehbar (08.12.), rollt selbst, per Langdruck bzw. ✥ verschiebbar (Rezeptbuch links/rechts/oben/unten, Mixarium links/rechts/unten; 22.12.).
+- Fliegende Leiste mit Griff wie in der Familienakte (Tipp öffnet, Ziehen verschiebt, bei Nähe ≈ 1,5×); Schwelle dort 1000 px statt 600 (22.12.).
+- Zahlen in der Navigation neben dem Symbol, senkrecht mittig (21./22.12.).
+- Merkmal-Knöpfe (vegan, laktosefrei, glutenfrei) blass, wenn aus (08.12.).
+- Keine Kopfleiste im Rezeptbuch, die Suche bleibt, wo sie ist (22.12.).
+- Versionsnummer im Mixarium als X.Y.Z (22.12.).
+ family-project hat „Installieren“ hinter ☰.
 
 **Noch nicht festgeschrieben** (in Arbeit, nicht am Gerät gesehen): WPP seitliche Werkzeugleiste (1.0.33), „Text ändern“, Scanner-Ansicht, Startbild.
 
