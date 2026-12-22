@@ -31,6 +31,10 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Modul 17 in Sage auf die Bauregeln gebracht (Sage-Sitzung, Auftrag der Leitsitzung)
+- **Getan:** `CLAUDE.md` § Pflicht-Module, `LEHREN.md` § 4, Skill `status-leiste-siegel`, Karte 09 Schritt 12: Modul 17 gilt nur für Netz-Apps.
+- **Offen:** Antwort der MR+MX-Hauptsitzung zur eigenen Gestaltung von Rezeptbuch/Mixarium.
+
 ## 2026-12-22 · Bauregeln aller Apps zusammengetragen (Sage-Sitzung)
 - **Getan:** [`docs/BAUREGELN.md`](BAUREGELN.md) angelegt (Maße, Schrift, Kopf/Navigation, Handy, Ränder, Zustände, Worte, Dialoge, Daten, Bausteine, Prüfen, Abweichungen). Quellen nur gelesen. Zuvor gemergt: #1204, #1205, Kimboard #165, Kimseek #106.
 - **Offen:** WPP-Sitzung und Leitsitzung haben gegengelesen bzw. entschieden, eingearbeitet. Abweichungen der Apps stehen in § 12 als anzugleichen, nichts geändert.
