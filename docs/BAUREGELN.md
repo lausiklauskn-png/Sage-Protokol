@@ -160,6 +160,33 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 | Update in der App | Fähnchen „Update X.Y.Z“, neue Fassung = Wolken-Zeichen | WPP, DO `docs/ANDROID.md` |
 | Android-Hülle | Capacitor 8, minSdk 26, target 36; vollständige `configChanges`; dauerhafte Signatur, Schlüssel nie im Repo | WPP `docs/ANDROID-GERAETE.md`, `AGENTS.md` |
 
+## 10a. Bewährte gemeinsame Funktionen
+
+**Gleiche Funktion in allen Apps, nicht zwingend gleiches Design** (Betreiber, 2026-12-22). Zusammengetragen aus
+Angaben der Hauptsitzungen und den Repos; hier nicht nachgemessen.
+
+| Funktion | Bewährte Regel | Quelle |
+|---|---|---|
+| Texterkennung | Seiten putzen, dann „Schnell“ (Tesseract) oder „Genau“ (PaddleOCR), ein gemeinsamer Lesekern | WPP `native/lesekern/`, `CLAUDE.md` „Seiten putzen“, „Genau/Schnell“ |
+| Stapel prüfen | trennen, Vorschläge, ablegen erst wenn alle bestätigt; Original bleibt | WPP `docs/STAPEL-PRUEFEN.md` (Kern aus der FA) |
+| Prüfung auf versteckte Anweisungen | Prüfliste vor dem Senden und beim Öffnen | Auslieferung-Pruefer `pruefer-mail.js`, `pruefer-anhang.js` |
+| KI-Maske | Rückweg byte-gleich; Unsichtbares nur zur Erkennung; KI nur mit Maske oder ausdrücklich „offen“ | FA `lib/maske.ts`, `lib/claude-tor.ts`, `CLAUDE.md` „Maske“ |
+| Originale | nie umschreiben, Änderungen als neue verknüpfte Fassung; gereinigt wird nur beim Weitergeben | WPP `docs/PDF-REIN.md`, `native/pro-pdf-rein.js` |
+| Ein Arbeitsplatz, zwei Fragen | Nutzer wählt nur den Speicher; fester Tresor- und Sicherungsordner je App; Freigaben erst zurückgeben, wenn nichts sie nutzt | WPP `docs/TRESORORDNER.md`; FA `lib/backup-ordner.ts`, `Freigaben.java` |
+| Sprache | Spracherkennung auf dem Gerät (Whisper) neben der des Geräts; eine Ablage `KI-Modelle` für alle Apps | [`BAUREGEL_WHISPER_ABLAGE.md`](BAUREGEL_WHISPER_ABLAGE.md); Mein-Rezeptbuch `kern/oberflaeche/spracherkennung.mjs`, `diktat.mjs`, `paket/android/SprachePlugin.java.vorlage`, `ModellAblagePlugin.java.vorlage` |
+| Bedeutungssuche | Kosinus nur als Rangfolge, Schwelle aus Messung; nichts still wegwerfen, der Rest steht unter „Weniger passend“ | Mein-Rezeptbuch `kern/suche/bedeutung.mjs`, `tools/sinn-messen.mjs`; [`LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md`](LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md) |
+| Seitenleiste | verschiebbar (Langdruck/✥), ziehbar, rollt selbst, gemerkt | Mein-Rezeptbuch `neu/app.mjs`; Mein-Mixarium `neu/navi-seite.mjs`; Griff nach der FA; siehe § 12 |
+| Tresor-Ordner | eine Ablage für alle Apps, Sicherheitskopien | Mein-Rezeptbuch `kern/oberflaeche/tresorordner.mjs`, `TresorOrdnerPlugin.java.vorlage` |
+| Dateien in APK/Windows | ehrlich speichern, teilen, „Öffnen mit“; große Daten über eine Zwischendatei, nicht im Aufruf | Mein-Rezeptbuch `kern/oberflaeche/dateiausgabe.mjs`, `AppDateiPlugin.java.vorlage` |
+| Drucken in der APK | in Teilen drucken | Mein-Rezeptbuch `kern/ausgabe/druck.mjs`, `DruckenPlugin.java.vorlage` |
+| Update-Fähnchen | still prüfen, Fähnchen „Update X.Y.Z“ | Mein-Rezeptbuch `kern/oberflaeche/update-fahne.mjs` |
+| Fortschritt | ein Balken je Vorgang | FA `app/fortschritt.tsx`, `lib/hintergrund.ts` |
+| Windows-Paket | ohne Service Worker (`ohne-worker.js`) | BLP `windows/bridge/ohne-worker.js` @ 5ec6581 |
+| Android-Bau | Googles Spiegel vor Maven Central, für jedes Projekt | FA `android/settings.gradle` (`gradle.beforeProject`) |
+| Ältere WebViews | `build.cssTarget` setzen, kein `width<=`, `vh` vor `dvh`/`svh` | FBP `vite.config.ts` (#62) |
+| Bausteine | genau eine Quelle, die anderen ziehen byte-gleich mit Pin nach | [`NETZWEIT.md`](NETZWEIT.md) § 6d |
+| Nachweis | Probe erst rot auf `main`, dann Gegenprobe in einer Wegwerf-Kopie; Rückgabewert nie hinter `\| tail`; Nachweisdatei je Veröffentlichung; keine Fassung zweimal | WPP `docs/VEROEFFENTLICHUNG-*.json`, `AGENTS.md`; MR+MX |
+
 ## 11. Prüfen vor dem Merge
 
 1. Maß-Probe bei **360×740 und 1280×800, je 100 % und 150 %**: Höhe, Breite, Abschneiden, Überlauf.

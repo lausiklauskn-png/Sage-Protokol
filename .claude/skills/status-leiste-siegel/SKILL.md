@@ -77,10 +77,10 @@ zeigt — **immer sichtbar, nicht im Siegel-Modal versteckt** (Klaus 2026-07-08)
 
 ## TEIL 2 — Wann das Siegel kommt (automatisch)
 
-- **Bronze — beim Start**, sobald die **7 Pflicht-Module** geladen sind (Surface-
+- **Bronze — beim Start**, sobald die **8 Pflicht-Module** geladen sind (Surface-
   Selbst-Prüfung): **01** Storage · **02** Spore · **03** Embedding · **04** Match ·
-  **05** Anastomose · **07** Apoptose · **15** Membran. Fehlt eines → **kein** Siegel
-  (Anti-Greenwashing). Embedding ist nur **eines** der sieben — nicht der Auslöser.
+  **05** Anastomose · **05b** Nostr-Relais · **07** Apoptose · **15** Membran. Fehlt eines → **kein** Siegel
+  (Anti-Greenwashing). Embedding ist nur **eines** der acht — nicht der Auslöser.
 - **Gold — nach dem ersten Handshake** (`sbkim:handshake outcome:"established"`).
 
 ## TEIL 2b — Das echte Wappen-Bild + das SELBST-GRAVIERENDE Band (App-Name)
@@ -390,7 +390,7 @@ kein Weg.
 
 ## Kurz-Merksatz
 
-**Netz-App: erst Widget (17), dann Membran (15) + Siegel (16). Arbeits-App: kein Widget, Anker selbst.** Sieben Pflicht-Module → Bronze;
+**Netz-App: erst Widget (17), dann Membran (15) + Siegel (16). Arbeits-App: kein Widget, Anker selbst.** Acht Pflicht-Module → Bronze;
 Handshake „established" → Gold. **Ins Siegel-Modal gehört das Andock-Werkzeug** — allen
 voran **der Andock-Wizard als eigenes Modal-Modul** (🔑 Identität & Spore: erzeugen ·
 signieren · Backup · wiederherstellen · **Identitäts-Wechsler**) · ✍ Beschreibung neu
