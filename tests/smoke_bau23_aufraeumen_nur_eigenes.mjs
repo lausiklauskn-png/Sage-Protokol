@@ -41,7 +41,7 @@ ok(b.weg.cache.length === 0, "4 ohne Vorrats-Namen wird kein Vorrat gelöscht");
 ok(b.r.notes.some((n) => n.includes("SBKIM_VORRAT_PRAEFIX")), "5 und das wird gesagt");
 const c = await lauf(["eins-", "drei-"]);
 ok(c.weg.cache.join() === "eins-v1,eins-modell,drei-v4", "6 auch eine Liste gilt");
-const d = await lauf("");
+const d = await lauf([""]);
 ok(d.weg.cache.length === 0, "7 ein leerer Name trifft nicht alles");
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
