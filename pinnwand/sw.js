@@ -42,7 +42,7 @@
  */
 "use strict";
 
-var CACHE_VERSION = "sbkim-pinnwand-v29";
+var CACHE_VERSION = "sbkim-pinnwand-v30";
 
 
 /* ⚠ NUR EIGENE VORRAETE AUFRAEUMEN — `caches` gehoert dem URSPRUNG, nicht dem
@@ -64,6 +64,8 @@ var APP_SHELL = [
   "./modules/03_embedding.js",
   "./modules/dm_crypto.js",
   "./modules/pruefer-mail.js",
+  "./modules/25_pseudonym.js",
+  "./modules/04_match.js",
   "./assets/installieren.js",
 ];
 

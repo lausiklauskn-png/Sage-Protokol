@@ -21,11 +21,13 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { kiMaskeBereit } from "./ki_maske_bereit.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const repoRoot = resolve(__dirname, "..");
 
 globalThis.window = globalThis;
+kiMaskeBereit(); // Bau 04.K: ohne Maske geht nichts an die KI
 // Bau 04.J: ohne Prüfliste läuft der Richter nicht — sie gehört dazu wie in jeder App.
 new Function(readFileSync(resolve(repoRoot, "assets/pruefer-mail.js"), "utf8"))();
 const src = readFileSync(resolve(repoRoot, "src/modules/04_match.js"), "utf8");
