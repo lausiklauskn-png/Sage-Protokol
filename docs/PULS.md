@@ -34,7 +34,7 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 ## 2026-12-22 · KI-Richter nur noch mit Maske (Bausitzung, Auftrag der Leitsitzung)
 - **Getan:** Modul 04: Frage und Treffer-Titel gehen nur verdeckt an den KI-Anbieter (Modul 25 + Namensliste der App in `window.SAGE_KI_MASKE_NAMEN`); ohne Maske kein Netz-Zugriff. `window.SAGE_KI_RICHTER_AUS = true` schaltet ihn ab. Modul 23: Schalter ausgegraut mit Grund. Kopien in `such-tool/` und den Bündeln nachgezogen.
 - **Gemessen:** neue Probe `smoke_bau04k_richter_maske` 13/13; gegen den alten Stand 11 rot. `run_alle` 137 grün · 0 rot · 4 nicht lauffähig (Nachbar-Klone fehlen).
-- **Offen:** Keine App liefert bisher eine Namensliste — bis dahin ist der KI-Richter überall gesperrt, wo diese Fassung ankommt. Verteilung in die Apps (`tools/kanon-verteilen.mjs`) nicht gelaufen. Eigene KI-Aufrufe in Modul 22 und `pinnwand/` sind nicht berührt.
+- **Offen:** Keine App liefert bisher eine Namensliste — bis dahin ist der KI-Richter überall gesperrt, wo diese Fassung ankommt. Verteilung in die Apps (`tools/kanon-verteilen.mjs`) nicht gelaufen. Nachtrag: Web-Suche in Modul 22 und der Pinnwand-Richter laufen jetzt durch dieselbe Maske und Abschalt-Marke (`smoke_bau04k_eigene_ki_wege` 11/11, alter Stand 11 rot). Kimboard und Kimseek liegen in eigenen Repos.
 - **Nächster Schritt:** Merge durch die Leitsitzung.
 
 ## 2026-11-30 · Modul 21: Bauregel nachgezogen, Whisper „Auf dem Gerät", gemeinsame Ablage geplant (Sitzung aus Rezeptbuch/Mixarium)

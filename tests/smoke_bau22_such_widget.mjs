@@ -815,6 +815,7 @@ async function run() {
 
   // ---- Probe 42: B2-Probe — automatischer Claude-Aufruf (gemockter fetch) ----
   mountMatch("treffer");
+  stub.SbkimMatch.kiMaske = (t) => ({ texte: t, zurueck: (x) => x });   // Bau 04.K: Maske steht bereit
   stub.SbkimEmbedding = { embedPassageBatch: async (texts) => texts.map(() => new Float32Array(384)) };
   // ohne Schlüssel → fail-soft false, kein Throw.
   await W.init({ areas: { app: false, knoten: false, internet: true }, aiProvider: "claude" });

@@ -1877,6 +1877,13 @@
     return { texte: aus, zurueck: function (t) { return p.rehydrate(t, map); } };
   }
 
+  // Für Aufrufer mit eigenem KI-Aufruf (Modul 22, Pinnwand). Wirft, wenn gesperrt.
+  function kiMaske(texte) {
+    var grund = kiRichterSperre();
+    if (grund) throw new Error(grund);
+    return maskiere(texte);
+  }
+
   // hybridMatch — der Match-Zeit-LLM-Richter. Vorfilter-Kandidaten rein,
   // ein bezeugtes Urteil raus. Fail-soft auf allen Pfaden:
   //   - kein/leerer apiKey  → opt-in aus → available:false (Vorfilter gilt)
@@ -2304,6 +2311,7 @@
     tokenizeBM25: tokenizeBM25,
     hybridMatch: hybridMatch,
     kiRichterSperre: kiRichterSperre,
+    kiMaske: kiMaske,
     pickJudgeProvider: pickJudgeProvider,
     bidirectionalVerdict: bidirectionalVerdict,
     PROVIDER_MIN_MATCH: PROVIDER_MIN_MATCH,
