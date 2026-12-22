@@ -33,7 +33,7 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
 ## 2026-12-22 · Bauregeln aller Apps zusammengetragen (Sage-Sitzung)
 - **Getan:** [`docs/BAUREGELN.md`](BAUREGELN.md) angelegt (Maße, Schrift, Kopf/Navigation, Handy, Ränder, Zustände, Worte, Dialoge, Daten, Bausteine, Prüfen, Abweichungen). Quellen nur gelesen. Zuvor gemergt: #1204, #1205, Kimboard #165, Kimseek #106.
-- **Offen:** Entwurf, Gegenlesen durch Leitsitzung und WPP-Sitzung steht aus. Abweichungen der Apps stehen in § 12, nichts angeglichen.
+- **Offen:** Entwurf; WPP-Sitzung hat gegengelesen (Korrekturen eingearbeitet), Leitsitzung steht aus. Abweichungen der Apps stehen in § 12, nichts angeglichen.
 - **Nächster Schritt:** Rückmeldungen einarbeiten, dann mergen.
 
 ## 2026-12-22 · Handy-Ränder: Lampenleiste und Mycel-Knopf (Bausitzung, Auftrag der Leitsitzung)

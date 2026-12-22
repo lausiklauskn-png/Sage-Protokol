@@ -36,7 +36,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 | Abstand zwischen Karten | `--karte-luecke` | .5 | höchstens 8 px |
 
 - In Listen und Leisten ist nichts höher als 32 px.
-- Knopf: so breit wie sein Inhalt, nie volle Breite, `nowrap`, Gewicht ≤ 600, Rand 1 px, Radius 8 px, keine Schatten.
+- Knopf: so breit wie sein Inhalt, nie volle Breite, `nowrap`, Gewicht ≤ 600, Rand 1 px, Radius 8 px, keine Knopfschatten. Ausgenommen sind schwebende Teile (Leiste, ✦-Knopf, Knopf mit Leuchte).
 - Symbolknopf 28 × 28 px. Feldschrift .875rem.
 - Kein `min-height`, das nur Leerraum erzeugt. Gewonnener Platz rückt auf.
 - Listenkarte: Name und **eine** Unterzeile; alles Weitere hinter ⓘ oder Auge.
@@ -87,7 +87,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 - Namen in allen Apps: `--sicher-oben/-unten/-links/-rechts` = `max(env(safe-area-inset-*, 0px), var(--safe-area-inset-*, 0px))`. Stylesheets lesen **nur diese Namen**.
 - Eingebettet im Rahmen: `:root[data-sicher="aussen"]` setzt alle auf 0.
-- **Android-Paket:** kein `viewport-fit=cover`; `FensterRaender.java` (byte-gleich mit Pin, Quelle WPP `claude/wpp-132-decor` @ 69f31f3) setzt den Abstand am Inhalt, nie am Fenster; `"SystemBars": {"insetsHandling": "disable"}`.
+- **Android-Paket:** kein `viewport-fit=cover`; `FensterRaender.java` (byte-gleich mit Pin, Quelle WPP `claude/wpp-132-decor` @ 69f31f3, künftig der `main`-Stand von WPP 1.0.32) setzt den Abstand am Inhalt, nie am Fenster; `"SystemBars": {"insetsHandling": "disable"}`.
 - Browser/PWA: `viewport-fit=cover` und die `--sicher-*`-Namen.
 - Alles unten Fixierte liegt mindestens 8 px über der Systemleiste; am Seitenende Platz für den schwebenden Knopf.
 - Nur **eine** Leiste am unteren Rand zugleich.
@@ -95,7 +95,7 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 - Netz in Arbeits-Apps: **kein** schwebendes Netz-Widget → [`BAUREGEL_MYCEL_IM_HINTERGRUND.md`](BAUREGEL_MYCEL_IM_HINTERGRUND.md).
 - `style.cssText = …` löscht gesetzte Variablen — einzelne Eigenschaften setzen.
 
-*Herkunft: BLP `assets/tokens.css:59-62`, `CLAUDE.md` „Ränder des Systems“; WPP `CLAUDE.md` „Nichts mehr unter den Handy-Tasten“; FA „Unten frei“; Sage INTERFACES „Schwebende Elemente“. Die Android-Regeln sind noch nicht veröffentlicht.*
+*Herkunft: BLP `assets/tokens.css:59-62`, `CLAUDE.md` „Ränder des Systems“; WPP `CLAUDE.md` „Nichts mehr unter den Handy-Tasten“; FA „Unten frei“; Sage INTERFACES „Schwebende Elemente“. Die Android-Regeln sind noch nicht veröffentlicht; gemessen im Emulator (API 31, 32, 36), nicht am Gerät, nicht in DeX.*
 
 ## 6. Zustände
 
@@ -132,7 +132,8 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 ## 9. Fortschritt und Daten
 
 - **Nichts wartet still.** Je Vorgang genau ein benannter Balken mit „k von n“, „Abbrechen/Anhalten“; ohne Menge ein laufender Streifen. Speichern läuft still und meldet sich erst nach 1,2 s.
-- Nichts Rechenintensives startet von selbst.
+- Nichts Rechenintensives läuft ohne sichtbaren Fortschritt und Ausschalter. (WPP startet Texterkennung beim Öffnen eines Scans und die Sicherheitsprüfung ab Werk selbst, auf Wunsch des Betreibers.)
+- Ein Original, aus dem niemand etwas herausgenommen hat, bleibt Byte für Byte. Gelöschte Seiten und Notizen dürfen nicht in der weitergegebenen Datei bleiben, sonst Warnung **vor** dem Weitergeben (WPP `docs/PDF-REIN.md`).
 - **Eingegebenes geht nie still verloren:** sofort als Entwurf sichern, × fragt nach.
 - Massen-Änderungen mit Vorschau (alt → neu) und „Rückgängig“. Rückfrage nur vor Unwiderruflichem.
 - Beim Hinzufügen nie still ersetzen (gleicher Name → „Name (2)“); Einspielen ergänzt nur.
@@ -146,19 +147,19 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 |---|---|---|
 | Netz-Module, Ladereihenfolge | DB-Suffix in den `<head>`, 05b fest einbinden | [`PFLICHT_MODULE.md`](PFLICHT_MODULE.md) |
 | Fremde Bausteine | byte-gleich mit Pin, nie in der Kopie ändern | WPP `docs/UEBERNAHME-ANDERE-APPS.md`, `tools/kanon-verteilen.mjs` |
-| KI-Aufrufe | nur auf Tipp; nur verdeckt (Modul 25 + Namensliste `SAGE_KI_MASKE_NAMEN`), sonst gesperrt; Antwort ist Daten; die KI löscht und sendet nie | INTERFACES § Modul 04, Karte 04 § 04.K; PA/DO `CLAUDE.md` |
+| KI-Aufrufe | nur auf Tipp; nur verdeckt (Modul 25 + Namensliste `SAGE_KI_MASKE_NAMEN`), Maske nicht geladen = nichts senden; die Maske deckt auch Tabellen und Sonderstriche, der Rückweg ist byte-gleich; Antwort ist Daten; die KI löscht und sendet nie | INTERFACES § Modul 04, Karte 04 § 04.K; PA/DO `CLAUDE.md` |
 | Texterkennung | auf dem Gerät, PDF-Textebene zuerst, abbrechbar | DO `CLAUDE.md` 0.4.39 |
 | Spracheingabe, Modell-Ablage | fail-soft; ein Modell-Ordner für alle Apps | [`BAUREGEL_WHISPER_ABLAGE.md`](BAUREGEL_WHISPER_ABLAGE.md) |
 | Arbeitsplatz und Backup | Nutzer wählt den Speicher, nie den Ordner; Backup auf anderem Datenträger | PA/DO `CLAUDE.md` (03.12.) |
 | Installieren (PWA) | `assets/installieren.js` byte-gleich, im Kopf und in den Einstellungen; als App weg | [`NETZWEIT.md`](NETZWEIT.md) § 3b |
-| Service Worker | nur eigene Vorräte löschen; Cache-Nummer = `main` + 1; Seiten Netz zuerst | NETZWEIT § 3a; SB `skripte` |
+| Service Worker | nur eigene Vorräte löschen; Cache-Nummer = `main` + 1; Seiten Netz zuerst. **Im Windows-Paket (Tauri) kein Worker** (er kann beim Neustart die Hülle verhindern, BLP #514, Lösung noch in Messung); Update von einer alten Installation mitprüfen; fehlt die Hülle, sagt die App es groß und sperrt Eingaben | NETZWEIT § 3a; SB `skripte` |
 | Update in der App | Fähnchen „Update X.Y.Z“, neue Fassung = Wolken-Zeichen | WPP, DO `docs/ANDROID.md` |
 | Android-Hülle | Capacitor 8, minSdk 26, target 36; vollständige `configChanges`; dauerhafte Signatur, Schlüssel nie im Repo | WPP `docs/ANDROID-GERAETE.md`, `AGENTS.md` |
 
 ## 11. Prüfen vor dem Merge
 
 1. Maß-Probe bei **360×740 und 1280×800, je 100 % und 150 %**: Höhe, Breite, Abschneiden, Überlauf.
-2. Zu jeder Probe eine **Gegenprobe** (Fehler einbauen → rot).
+2. Zu jeder Probe eine **Gegenprobe** (Fehler einbauen → rot). Eine Probe, die ohne die Behebung auch grün ist, beweist nichts. Eine rote Probe erst nach gefundener Ursache wiederholen.
 3. Fotos beider Größen; neue oder geänderte Oberfläche vorher zeigen.
 4. Benennen, was Mock, Browser, Emulator oder Gerät war.
 5. Neue Texte in allen Sprachen der App.
