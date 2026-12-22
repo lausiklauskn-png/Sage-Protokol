@@ -813,6 +813,19 @@ async function run() {
   stub.localStorage.removeItem("sbkim_search_widget_vault");
   W.lockVault();
 
+  // ---- Probe 42a: Bau 04.K — ohne Maske ist der ⚡-Knopf ausgegraut ----
+  mountMatch("treffer");
+  delete stub.SbkimMatch.kiMaske;
+  await W.init({ areas: { app: false, knoten: false, internet: true }, aiProvider: "claude" });
+  const autoBtn = queryFirst(root, ".sbkim-sw-aiauto");
+  record("Probe 42a: ohne Maske ausgegraut", "true",
+    String(!!autoBtn && autoBtn.getAttribute("aria-disabled") === "true"),
+    !!autoBtn && autoBtn.getAttribute("aria-disabled") === "true");
+  const grundEl = queryFirst(root, ".sbkim-sw-aiauto-grund");
+  record("Probe 42a: der Grund steht darunter", "true",
+    String(!!grundEl && /Gesperrt: keine Maske/.test(grundEl.textContent)),
+    !!grundEl && /Gesperrt: keine Maske/.test(grundEl.textContent));
+
   // ---- Probe 42: B2-Probe — automatischer Claude-Aufruf (gemockter fetch) ----
   mountMatch("treffer");
   stub.SbkimMatch.kiMaske = (t) => ({ texte: t, zurueck: (x) => x });   // Bau 04.K: Maske steht bereit
