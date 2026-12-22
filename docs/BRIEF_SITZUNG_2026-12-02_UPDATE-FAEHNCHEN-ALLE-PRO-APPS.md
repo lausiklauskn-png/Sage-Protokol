@@ -14,6 +14,11 @@ einstellbar“, `docs/ANDROID.md` dort.
 
 ## Stand je App (gemessen am Ende der Nachtsitzung, aus den Repos gelesen)
 
+> **Nachtrag 2026-12-22:** Die Tabelle zeigt den Stand vom 2026-12-02. Mein Rezeptbuch (PWA 0.22.1) und
+> Mein Mixarium (10.0.0-vor61) haben den Baustein inzwischen eingebaut (laut ihrer `CLAUDE.md`,
+> „Update-Fähnchen in der Android-App“); beim Rezeptbuch erscheint das Fähnchen erst mit den
+> Server-Geheimnissen. Server-Stand hier nicht geprüft.
+
 | App | Fähnchen da? | Weg heute | Was fehlt |
 |---|---|---|---|
 | Private Akte | ja | family-projekt.de/updates/private-akte/ | nichts (Muster) |

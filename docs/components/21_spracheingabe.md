@@ -204,6 +204,6 @@ rechnet, hört niemand zu.
 und `tests/smoke_neu_spracherkennung.mjs` (echtes Whisper; Mixarium misst zusätzlich den Kontrast jeder
 Zeile in allen Farben) · Gegenprobe `tests/gegenprobe_neu_spracherkennung.py` (Mixarium, 11 Fälle).
 
-### Gemeinsame Ablage für alle Pro-Apps (geplant)
+### Gemeinsame Ablage für alle Pro-Apps (ausgerollt 2026-12-01)
 
 Siehe [`../BAUREGEL_WHISPER_ABLAGE.md`](../BAUREGEL_WHISPER_ABLAGE.md).
