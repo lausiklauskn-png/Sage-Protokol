@@ -187,6 +187,8 @@ Angaben der Hauptsitzungen und den Repos; hier nicht nachgemessen.
 | Bausteine | genau eine Quelle, die anderen ziehen byte-gleich mit Pin nach | [`NETZWEIT.md`](NETZWEIT.md) § 6d |
 | Nachweis | Probe erst rot auf `main`, dann Gegenprobe in einer Wegwerf-Kopie; Rückgabewert nie hinter `\| tail`; Nachweisdatei je Veröffentlichung; keine Fassung zweimal | WPP `docs/VEROEFFENTLICHUNG-*.json`, `AGENTS.md`; MR+MX |
 
+**Baupläne je Werkzeug** (Aufbau, Schnittstelle, Fallen, Fundstellen): [`bauplaene/`](bauplaene/README.md).
+
 ## 11. Prüfen vor dem Merge
 
 1. Maß-Probe bei **360×740 und 1280×800, je 100 % und 150 %**: Höhe, Breite, Abschneiden, Überlauf.
