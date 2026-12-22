@@ -14,11 +14,12 @@ const code = readFileSync(resolve(wurzel, "src/modules/23_rendezvous.js"), "utf8
 let pass = 0, fail = 0;
 const ok = (c, n) => { if (c) { pass++; console.log("  ok   " + n); } else { fail++; console.log("  FAIL " + n); } };
 
-async function lauf(praefix) {
-  const weg = { sw: [], cache: [] };
+async function lauf(praefix, fach) {
+  const weg = { sw: [], cache: [], db: [] };
   const reg = (scope) => ({ scope, unregister: async () => { weg.sw.push(scope); return true; } });
   const fenster = {
     URL, console, setTimeout, clearTimeout,
+    indexedDB: { deleteDatabase: (n) => { weg.db.push(n); const q = {}; setTimeout(() => q.onsuccess && q.onsuccess(), 0); return q; } },
     location: { href: "https://beispiel.test/eins/index.html" },
     navigator: { serviceWorker: { getRegistrations: async () => [
       reg("https://beispiel.test/eins/"), reg("https://beispiel.test/zwei/"), reg("https://beispiel.test/")] } },
@@ -28,7 +29,7 @@ async function lauf(praefix) {
   if (praefix !== undefined) fenster.SBKIM_VORRAT_PRAEFIX = praefix;
   fenster.window = fenster; fenster.globalThis = fenster;
   vm.runInNewContext(code, fenster);
-  const r = await fenster.SbkimRendezvous.cleanupSharedOrigin({ deleteSharedDb: false });
+  const r = await fenster.SbkimRendezvous.cleanupSharedOrigin(fach ? { dbSuffix: fach } : {});
   return { r, weg };
 }
 
@@ -43,6 +44,10 @@ const c = await lauf(["eins-", "drei-"]);
 ok(c.weg.cache.join() === "eins-v1,eins-modell,drei-v4", "6 auch eine Liste gilt");
 const d = await lauf([""]);
 ok(d.weg.cache.length === 0, "7 ein leerer Name trifft nicht alles");
+
+ok(a.weg.db.length === 0 && a.r.dbKept === true && a.r.dbDeleted === false, "8 ohne eigenes dbSuffix bleibt die geteilte DB");
+const e = await lauf("eins-", "eins");
+ok(e.weg.db.join() === "sbkim" && e.r.dbDeleted === true, "9 mit eigenem dbSuffix wird der Alt-Topf geleert");
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail ? 1 : 0);

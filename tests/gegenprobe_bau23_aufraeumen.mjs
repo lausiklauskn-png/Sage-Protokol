@@ -21,6 +21,10 @@ const FAELLE = [
     alt: "return typeof x === \"string\" && x; });\n      var cs", neu: "return typeof x === \"string\"; });\n      var cs" },
   { was: "der Hinweis ohne Vorrats-Namen fehlt", trifft: "5 und das wird gesagt",
     alt: "result.notes.push(\"Kein eigener Vorrats-Name", neu: "void (\"Kein eigener Vorrats-Name" },
+  { was: "geteilte DB wird auch ohne dbSuffix gelöscht", trifft: "8 ohne eigenes dbSuffix",
+    alt: "if (deleteSharedDb && !eigenesFach) {", neu: "if (false) {" },
+  { was: "die geteilte DB wird nie gelöscht", trifft: "9 mit eigenem dbSuffix",
+    alt: "if (deleteSharedDb && !eigenesFach) {", neu: "if (deleteSharedDb) {" },
 ];
 const kopie = mkdtempSync(join(tmpdir(), "sage-bau23a-"));
 let schlecht = 0;

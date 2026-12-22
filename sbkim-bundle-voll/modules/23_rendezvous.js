@@ -1376,7 +1376,13 @@
     opts = (opts && typeof opts === "object") ? opts : {};
     var deleteSharedDb = opts.deleteSharedDb !== false;
     var result = { dbDeleted: false, dbKept: false, swUnregistered: 0, cachesDeleted: 0, notes: [] };
-    if (!deleteSharedDb) {
+    var eigenesFach = (typeof opts.dbSuffix === "string" && opts.dbSuffix) || cfg.dbSuffix;
+    if (deleteSharedDb && !eigenesFach) {
+      // Ohne eigene Schublade ist `sbkim` die Datenbank dieser Seite UND der
+      // Nachbarn ohne Schublade unter derselben Adresse — nichts löschen.
+      result.dbKept = true;
+      result.notes.push("Kein eigenes dbSuffix — geteilte DB 'sbkim' NICHT gelöscht.");
+    } else if (!deleteSharedDb) {
       result.dbKept = true;
       result.notes.push("Geteilte DB 'sbkim' NICHT gelöscht — sie trägt noch die einzige Identität (Schutz vor Identitätsverlust).");
     } else {
@@ -1483,7 +1489,7 @@
         }
       } catch (_e) { protectShared = true; identityNote = "Speicher-Probe fehlgeschlagen — geteilte DB vorsichtshalber NICHT gelöscht (Identität geschützt)."; }
     }
-    var cleaned = await cleanupSharedOrigin({ deleteSharedDb: !protectShared });
+    var cleaned = await cleanupSharedOrigin({ deleteSharedDb: !protectShared, dbSuffix: suffix });
     // Nach der Reinigung die eigene Schublade erneut sicherstellen (der geteilte
     // Topf kann jetzt weg sein; die eigene Schublade überlebt in jedem Fall).
     if (suffix && storage) {
