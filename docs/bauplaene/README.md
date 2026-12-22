@@ -21,8 +21,8 @@ gelesen; **keine Probe dabei ausgeführt, nichts am Gerät geprüft**. Maße und
 | [ki-kern.md](ki-kern.md) | KI-Aufrufe |
 | [kalender-kern.md](kalender-kern.md) | Termine und Kalender |
 | [sortierkern-organizer.md](sortierkern-organizer.md) | Dateien einsortieren |
-| [uhr-und-stoppuhr.md](uhr-und-stoppuhr.md) | Wecker, Stoppuhr (im Bau) |
+| [uhr-und-stoppuhr.md](uhr-und-stoppuhr.md) | Stoppuhr und Wecker mit zwei Phasen |
 
 **Noch nicht festgeschrieben** (in Arbeit): Textkern und „Text ändern“, PDF-Aufräumer ab Fassung 8,
 Lesekern Fassung 3, Werkzeugleiste 1.0.33, automatisches Geradeziehen, Straßennamen in der Maske
-(FA #471), die Kochuhr.
+(FA #471).

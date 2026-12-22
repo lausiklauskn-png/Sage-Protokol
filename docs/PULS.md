@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Bauplan Uhr auf die Kochuhr gebracht (Sage-Sitzung)
+- **Getan:** `bauplaene/uhr-und-stoppuhr.md` nach Mein-Rezeptbuch d2dcc94 neu geschrieben (Code gelesen, nicht ausgeführt).
+
 ## 2026-12-22 · Baupläne je Werkzeug und Plan für die Zusammenarbeit über Geräte (Sage-Sitzung)
 - **Getan:** 15 Baupläne in [`bauplaene/`](bauplaene/README.md); [`PLAN_SITZUNGEN_UEBER_GERAETE.md`](PLAN_SITZUNGEN_UEBER_GERAETE.md) (Plan, nicht gebaut). App-Repos nur gelesen, keine Probe dort ausgeführt.
 - **Offen:** Kochuhr und Textkern folgen. WPP-Fundstellen auf `main` 6f9e518 nachgezogen (1.0.32 noch nicht veröffentlicht).
