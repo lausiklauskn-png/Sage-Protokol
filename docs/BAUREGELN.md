@@ -101,6 +101,18 @@ Alle Werte in `rem`, **einzige Quelle sind Variablen in `:root`**; nie eine Höh
 
 *Herkunft: BLP `assets/tokens.css:59-62`, `CLAUDE.md` „Ränder des Systems“; WPP `CLAUDE.md` „Nichts mehr unter den Handy-Tasten“; FA „Unten frei“; Sage INTERFACES „Schwebende Elemente“. Die Android-Regeln sind mit WPP 1.0.32 veröffentlicht (laut WPP-Hauptsitzung); gemessen im Emulator (API 31, 32, 36), nicht am Gerät, nicht in DeX.*
 
+### 5a. „Neu laden“ und Aufräumen: nur das Eigene (2026-12-22)
+
+Die Web-Apps unter `lausiklauskn-png.github.io` teilen sich **einen** Ursprung. `caches` und `getRegistrations()` gehören dem Ursprung, nicht dem Pfad.
+
+- Vorräte nur mit **eigenem Namensanfang** löschen, nie `caches.keys()` ungefiltert.
+- Nur den **eigenen** Service Worker abmelden: `getRegistration()`, nie alle aus `getRegistrations()` (höchstens mit Vergleich `scope === new URL('./', location.href).href`).
+- Gilt auch für `activate` im Service Worker: `k.startsWith(VORRAT_PRAEFIX) && k !== CACHE_VERSION`, nicht nur `k !== CACHE_VERSION`.
+- Ebenso `localStorage.clear()`: es leert die Einstellungen aller Apps des Ursprungs. Nur eigene Schlüssel entfernen.
+- Ausnahme ist nur ein Werkzeug, dessen benannter Zweck das Aufräumen aller Apps ist (`tools/speicher.html`).
+
+Vorbilder: Modul 22 `hardReloadApp` (Präfixliste), Sage `index.html` und `sbkim-demo/aktualisieren.js`. Stand der Apps: [`BEFUND_NEU_LADEN_2026-12-22.md`](BEFUND_NEU_LADEN_2026-12-22.md).
+
 ## 6. Zustände
 
 - **Offener Pflicht-Schritt: rot mit „?“** („Backup?“), antippbar. Erst Erledigtes: grün mit ✓. Grau = Wahl oder Info.
