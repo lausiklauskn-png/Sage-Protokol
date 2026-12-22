@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Modul 23 räumt nur noch das Eigene auf (Sage-Sitzung)
+- **Getan:** `cleanupSharedOrigin` nach BAUREGELN § 5a, Probe ergänzt. **Offen:** Merge und Verteilung mit HS5; Apps brauchen `SBKIM_VORRAT_PRAEFIX`.
+
 ## 2026-12-22 · Regel „Neu laden nur das Eigene“ und Befund (Sage-Sitzung)
 - **Getan:** BAUREGELN § 5a, [Befund](BEFUND_NEU_LADEN_2026-12-22.md). **Offen:** Modul 23 räumt noch alle Apps des Ursprungs ab.
 

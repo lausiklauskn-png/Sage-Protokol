@@ -1371,7 +1371,7 @@
   // Identitäts-Schutz (Weg A, 2026-07-11): repairAndReconnect() setzt das auf
   // FALSE, wenn die einzige Identität noch im geteilten Topf steckt — dann
   // bleibt `sbkim` STEHEN (sonst wäre die Identität weg). SW-Abmeldung +
-  // Cache-Leerung laufen IMMER (heilen den häufigsten Kollisions-Anteil).
+  // Cache-Leerung laufen IMMER, aber nur für die EIGENE App (siehe unten).
   async function cleanupSharedOrigin(opts) {
     opts = (opts && typeof opts === "object") ? opts : {};
     var deleteSharedDb = opts.deleteSharedDb !== false;
@@ -1395,20 +1395,33 @@
       } else { result.notes.push("Kein IndexedDB verfügbar."); }
     } catch (_e) { result.notes.push("DB-Löschen übersprungen (fail-soft)."); }
     }
+    // NUR DAS EIGENE (BAUREGELN § 5a, 2026-12-22): Service Worker und
+    // Cache-Vorräte gehören dem URSPRUNG, nicht dem Pfad. Unter derselben
+    // Adresse liegen viele Apps.
     try {
       var nav = global.navigator;
-      if (nav && nav.serviceWorker && typeof nav.serviceWorker.getRegistrations === "function") {
+      var hier = global.location && global.location.href ? new URL("./", global.location.href).href : null;
+      if (hier && nav && nav.serviceWorker && typeof nav.serviceWorker.getRegistrations === "function") {
         var regs = await nav.serviceWorker.getRegistrations();
         for (var i = 0; i < (regs ? regs.length : 0); i++) {
+          if (!regs[i] || regs[i].scope !== hier) continue;
           try { if (await regs[i].unregister()) result.swUnregistered++; } catch (_e) { /* fail-soft */ }
         }
       }
     } catch (_e) { result.notes.push("Service-Worker-Abmeldung übersprungen (fail-soft)."); }
     try {
+      // Den Vorrats-Namen kennt nur die App: window.SBKIM_VORRAT_PRAEFIX (wie
+      // Modul 22). Ohne die Angabe wird KEIN Vorrat gelöscht.
+      var praefixe = [].concat(global.SBKIM_VORRAT_PRAEFIX || [])
+        .filter(function (x) { return typeof x === "string" && x; });
       var cs = global.caches;
-      if (cs && typeof cs.keys === "function") {
+      if (!praefixe.length) {
+        result.notes.push("Kein eigener Vorrats-Name angegeben (SBKIM_VORRAT_PRAEFIX) — keine Vorräte gelöscht.");
+      } else if (cs && typeof cs.keys === "function") {
         var keys = await cs.keys();
         for (var j = 0; j < (keys ? keys.length : 0); j++) {
+          var name = String(keys[j]);
+          if (!praefixe.some(function (p) { return name.indexOf(p) === 0; })) continue;
           try { if (await cs.delete(keys[j])) result.cachesDeleted++; } catch (_e) { /* fail-soft */ }
         }
       }
