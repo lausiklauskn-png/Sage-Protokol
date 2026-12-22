@@ -84,7 +84,7 @@ function freshStub(hybridImpl, providers) {
   stub.window = stub; stub.document = makeDoc();
   stub.localStorage = { _d: {}, getItem(k) { return k in this._d ? this._d[k] : null; }, setItem(k, v) { this._d[k] = String(v); }, removeItem(k) { delete this._d[k]; } };
   stub.SbkimRendezvous = mockRdv;
-  stub.SbkimMatch = { hybridMatch: hybridImpl, _meta: { hybridProviders: providers } };
+  stub.SbkimMatch = { hybridMatch: hybridImpl, kiRichterSperre: () => null, _meta: { hybridProviders: providers } };
   return stub;
 }
 function loadUI(stub) {
@@ -311,6 +311,27 @@ async function run() {
     UI._test.toggleKi(); UI._test.toggleKi();
     const b = UI._test.vaultBtns();
     record("Ohne Modul 20 → keine Tresor-Knöpfe (fail-soft)", b.save === false && b.unlock === false);
+  }
+
+  // ---- 10. Bau 04.K: Sperre — Schalter bleibt aus, nichts wird gerufen ----
+  for (const [name, stelle, grund] of [
+    ["ohne Maske", (s) => { s.SbkimMatch.kiRichterSperre = () => "keine Namensliste für die Maske"; }, /keine Namensliste/],
+    ["altes Modul 04 ohne Sperr-Abfrage", (s) => { delete s.SbkimMatch.kiRichterSperre; }, /Match-Modul ohne Maske/],
+    ["SAGE_KI_RICHTER_AUS", (s) => { s.SAGE_KI_RICHTER_AUS = true; }, /abgeschaltet/],
+  ]) {
+    let called = 0;
+    const stub = freshStub(async () => { called++; return { available: true, verdicts: [] }; }, PROVIDERS);
+    stelle(stub);
+    const UI = loadUI(stub); await UI.init({ nodeName: "Rezeptbuch" });
+    UI._test.toggleKi();
+    record(`${name} → Schalter bleibt aus`, UI._meta.kiRichter.on === false);
+    UI._test.setKi({ on: true, key: "k", provider: "mistral" });
+    UI._test.renderAnswer(CARD, ANSWER, "frage");
+    await new Promise((r) => setTimeout(r, 0));
+    record(`${name} → auch mit Schlüssel wird hybridMatch NICHT gerufen`, called === 0, `called=${called}`);
+    const alle = (e) => [e, ...e.children.flatMap(alle)];
+    const texte = alle(stub.document.body).map((e) => e.textContent).join(" | ");
+    record(`${name} → der Grund steht am Schalter`, grund.test(texte) && /Gesperrt: /.test(texte));
   }
 
   let pass = 0;

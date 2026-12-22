@@ -15,9 +15,11 @@ import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { dirname, resolve } from "node:path";
+import { kiMaskeBereit } from "./ki_maske_bereit.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 globalThis.window = globalThis;
+kiMaskeBereit(); // Bau 04.K: ohne Maske geht nichts an die KI
 new Function("global", "window", "globalThis", "console",
   readFileSync(resolve(repoRoot, "src/modules/04_match.js"), "utf8"))(globalThis, globalThis, globalThis, console);
 const M = globalThis.SbkimMatch;

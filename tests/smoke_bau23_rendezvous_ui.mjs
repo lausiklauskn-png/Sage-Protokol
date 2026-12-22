@@ -546,6 +546,7 @@ async function run() {
       return { available: true, provider: "claude", region: "us",
         verdicts: cands.map((c, i) => ({ label: c.label, score: 0.9 - i * 0.1, passt: true, begruendung: "" })) };
     },
+    kiRichterSperre: () => null,   // Bau 04.K: Maske steht bereit
     _meta: { hybridProviders: [{ id: "claude", label: "Claude", region: "us" }] },
   };
   UI._test.setKi({ on: true, key: "sk-test", provider: "claude" });

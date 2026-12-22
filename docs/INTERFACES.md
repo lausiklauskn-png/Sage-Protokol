@@ -999,6 +999,9 @@ Bietet (öffentlich):
                                                                        // Fail-soft je Variante. Rein additiv:
                                                                        // PROVIDER_MIN_MATCH + Andock-Riegel
                                                                        // (Modul 05) unberührt.
+  kiRichterSperre() → string | null                    // Bau 04.K (2026-12-22): null = frei,
+                                                                       // sonst der Grund, warum nichts an
+                                                                       // die KI geht. Siehe § Fehlerverhalten.
   hybridMatch(query: string | { text: string, label?: string },
               candidates: Array<{ label: string, text: string,
                                   cosine?: number, anchorId?: string }>,
@@ -1141,6 +1144,15 @@ Fehlerverhalten:
                                               → KEIN Throw. Resolved mit HybridJudgment{ available:false,
                                                 reason:"Richter nicht opt-in …", fallbackCandidates }.
                                                 Das IST der fail-soft-„kein opt-in"-Pfad (Vorfilter gilt).
+  - hybridMatch: gesperrt (Bau 04.K)          → KEIN Throw, KEIN Netz-Zugriff. available:false,
+                                                reason:"KI-Richter gesperrt: … — nichts gesendet …".
+                                                Frei ist der Richter nur, wenn Modul 25 geladen ist,
+                                                die Host-App in window.SAGE_KI_MASKE_NAMEN (Array oder
+                                                Funktion) mindestens einen Namen liefert und
+                                                window.SAGE_KI_RICHTER_AUS nicht true ist. Frage,
+                                                queryLabel, Label und Text gehen nur verdeckt hinaus;
+                                                Begründungen werden lokal zurückgesetzt.
+                                                SAGE_KI_RICHTER_AUS gilt auch für explainMatchLLM.
   - hybridMatch: provider:"local" ohne options.endpoint
                                               → KEIN Throw. available:false (Endpoint fehlt) — Vorfilter gilt.
   - hybridMatch: LLM HTTP-Fehler (4xx/5xx, 429 sondergetaggt), Netz-Fehler,

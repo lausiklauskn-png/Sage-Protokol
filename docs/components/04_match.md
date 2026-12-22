@@ -890,6 +890,16 @@ die Pinnwand tut dasselbe an ihren Antworten. Proben: `smoke_bau04j_pruefung_vor
 (30), `smoke_bau22_such_widget` Probe 12b, `pinnwand/_smoke` Probe 9.
 ⚠ Die Liste sucht feste Wendungen; eine umformulierte Anweisung fällt durch.
 
+## Bau 04.K — Maske vor dem KI-Richter (2026-12-22)
+
+`hybridMatch` sendet Frage und Kandidaten nur verdeckt (Modul 25) und nur, wenn
+die Host-App eine Namensliste liefert (`window.SAGE_KI_MASKE_NAMEN`). Sonst kein
+Netz-Zugriff. `window.SAGE_KI_RICHTER_AUS = true` schaltet ab. `kiRichterSperre()`
+nennt den Grund; Modul 23 graut damit den Schalter aus. Vertrag: INTERFACES.
+**Grenzen:** verdeckt werden nur Namen aus der Liste, Anrede-/Gruß-Fundstellen und
+die Muster von Modul 25 — keine Adressen, keine Beschreibungen, keine anderen
+Schreibweisen (Müller/Mueller). Probe: `tests/smoke_bau04k_richter_maske.mjs`.
+
 ## Fehlerverhalten
 
 | Lage | Reaktion |
