@@ -640,6 +640,7 @@ textarea { resize:none; min-height:108px; line-height:1.6; }
         <option value="pro">④ Pro-Entwickler – 3+ Firmenprojekte ✓</option>
       </select>
     </div>
+    <p class="ki-offen" style="margin:6px 0;padding:6px 10px;border:2px solid #f59e0b;border-radius:8px;background:#3b2a06;color:#ffe8b0;font-size:13px;font-weight:700;text-align:center;">⚠ Dein Text geht unverdeckt an Anthropic.</p>
     <button class="btn btn-primary" onclick="sendHostText()">Matching starten →</button>
   </div>
 </div>
@@ -1151,6 +1152,11 @@ function handleData(data) {
           showScreen('screen-loading');
           runMatching();
         };
+        const hinweis = document.createElement('p');   // direkt am Senden-Knopf
+        hinweis.className = 'ki-offen';
+        hinweis.style.cssText = 'margin:10px 0 0;padding:6px 10px;border:2px solid #f59e0b;border-radius:8px;background:#3b2a06;color:#ffe8b0;font-size:13px;font-weight:700;text-align:center;';
+        hinweis.textContent = '⚠ Dein Text geht unverdeckt an Anthropic.';
+        area.appendChild(hinweis);
         area.appendChild(btn);
       }
     }
