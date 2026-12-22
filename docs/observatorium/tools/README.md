@@ -48,8 +48,8 @@ der Kopfzeile jedes Blocks: unverändert gegenüber dem Kanon *zum Zeitpunkt der
 Sie alle hochzuziehen ist ein eigener Schritt: das heutige Siegel (16) verlangt 05b, und 05b ist ein ES-Modul, das
 sich nicht in eine Ein-Datei-Seite einbetten lässt — die Seite stünde danach als „nicht zertifiziert" da.
 
-⚠ **Stand 2026-12-22:** Das eingebettete Modul 04 ist älter als Bau 04.K und **verdeckt nichts**. Wer in dieser
-Seite den KI-Richter von Hand verdrahtet, sendet Klartext; die Seite selbst bietet dafür keinen Schalter.
+**Stand 2026-12-22:** Modul 04 ist auf Bau 04.K nachgezogen. Die Seite bringt Modul 25 und keine Namensliste
+mit, darum ist der KI-Richter hier **gesperrt**: es geht nichts an einen Anbieter.
 
 Gemessen im Browser (alt und neu gleich): Init-Kette fertig, Siegel zertifiziert, Andocken ohne Embedding
 „✔ VALID", keine Fehler. Neu: `SbkimMatch._meta.prueflisteGeladen === true`.
