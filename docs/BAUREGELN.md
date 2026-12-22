@@ -217,7 +217,7 @@ Diese Stellen weichen von der Regel ab. Sie sind **zu ändern**, nicht nachzuahm
 | Dauerhafte Android-Signatur | FBP `handy/LIESMICH.md` (veraltet; es gilt FBP `CLAUDE.md`) |
 | Sitzungen entscheiden selbst (18.12.); sichtbare Änderungen mit Bildern 360×740 und 1280×800 | ältere „erst auf Ja warten“-Stellen in DO und PA `CLAUDE.md` sind überholt |
 
-**Nicht entschieden:** Rezeptbuch und Mixarium haben eine eigene Gestaltung (GEST: Knopf 36 px, „?“ als Erklär-Zeichen, Phosphor-Symbole); ob sie angeglichen wird, ist offen (die Hauptsitzung dieser Apps legt es dem Betreiber vor). Knopfgröße, „?“ und Phosphor stammen aus früheren Sitzungen, eine ausdrückliche Vorgabe dazu ist nicht belegt.
+**Stand 2026-12-22 (Meldung der WPP-Hauptsitzung):** Rezeptbuch und Mixarium behalten ihre eigene Gestaltung (GEST: Knopf 36 px, „?“ als Erklär-Zeichen, Phosphor-Symbole) statt der Familienakte-Maße. Grundlage ist die Regel des Betreibers „gleiche Funktionen, nicht zwingend gleiches Design“; er kann es jederzeit anders entscheiden. Knopfgröße, „?“ und Phosphor stammen aus früheren Sitzungen, eine ausdrückliche Vorgabe dazu ist nicht belegt.
 
 Ausdrücklich für diese beiden Apps vorgegeben (laut ihrer Hauptsitzung, 2026-12-22; sie gelten dort, nicht netzweit):
 - Logo im Kopf 42 px (08.12.); die Kopfhöhe 52 px ist Bestand, keine Vorgabe.
