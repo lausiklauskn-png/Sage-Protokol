@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Modul 25 Generation 3: Sorte ADRESSE (Sage-Sitzung)
+- **Getan:** Straßen-Regel aus Meine-Familienakte (dba6a8cd) in Modul 25 und Pinnwand-Kopie; Proben und Gegenprobe ergänzt. **Offen:** Gerätetest; PR wartet auf HS5.
+
 ## 2026-12-22 · Bauplan Uhr auf die Kochuhr gebracht (Sage-Sitzung)
 - **Getan:** `bauplaene/uhr-und-stoppuhr.md` nach Mein-Rezeptbuch d2dcc94 neu geschrieben (Code gelesen, nicht ausgeführt).
 
