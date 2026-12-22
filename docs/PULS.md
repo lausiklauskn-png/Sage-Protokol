@@ -33,8 +33,8 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
 ## 2026-12-22 · Bauregeln aller Apps zusammengetragen (Sage-Sitzung)
 - **Getan:** [`docs/BAUREGELN.md`](BAUREGELN.md) angelegt (Maße, Schrift, Kopf/Navigation, Handy, Ränder, Zustände, Worte, Dialoge, Daten, Bausteine, Prüfen, Abweichungen). Quellen nur gelesen. Zuvor gemergt: #1204, #1205, Kimboard #165, Kimseek #106.
-- **Offen:** Entwurf; WPP-Sitzung hat gegengelesen (Korrekturen eingearbeitet), Leitsitzung steht aus. Abweichungen der Apps stehen in § 12, nichts angeglichen.
-- **Nächster Schritt:** Rückmeldungen einarbeiten, dann mergen.
+- **Offen:** WPP-Sitzung und Leitsitzung haben gegengelesen bzw. entschieden, eingearbeitet. Abweichungen der Apps stehen in § 12 als anzugleichen, nichts geändert.
+- **Nächster Schritt:** Mergen, dann die Angleichungen in den Apps.
 
 ## 2026-12-22 · Handy-Ränder: Lampenleiste und Mycel-Knopf (Bausitzung, Auftrag der Leitsitzung)
 - **Getan:** Module 17 und 23 bleiben im sicheren Bereich (`--sicher-*`, sonst `env(safe-area-inset-*)`/`--safe-area-inset-*`) und gehen unter offene Fenster der Seite; Mycel-Knopf von z-index 2147483600 auf 9990.
