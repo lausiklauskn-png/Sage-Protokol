@@ -1,5 +1,8 @@
 # Pflicht-Module — was ein SBKIM-Knoten braucht
 
+> **Arbeits-Apps (seit 2026-11-04):** kein schwebendes Fenster (Modul 17) und kein großes Siegel; es gilt
+> [`BAUREGEL_MYCEL_IM_HINTERGRUND.md`](BAUREGEL_MYCEL_IM_HINTERGRUND.md). Maße und Oberfläche: [`BAUREGELN.md`](BAUREGELN.md).
+
 **Verbindliche Liste. Wer eine App zum Knoten macht, arbeitet sie ab.**
 
 Anlass: am **2026-08-16** meldete das Netz-Fenster von Alis Moderaum

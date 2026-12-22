@@ -7,6 +7,7 @@ Regeln und zeigt, wo das Ausführliche steht.
 
 | Datei | Was drin steht |
 |---|---|
+| **[`docs/BAUREGELN.md`](docs/BAUREGELN.md)** | Maße, Leisten, Zustände, Worte, Ränder, Bausteine — **vor dem Bau jeder neuen App oder Oberfläche** |
 | **[`docs/NETZWEIT.md`](docs/NETZWEIT.md)** | was in **jedem** Repo von Klaus gilt — Freibrief, Gerätename, origin/main, Ton, kein PII, Ehrlichkeit |
 | **[`docs/LEHREN.md`](docs/LEHREN.md)** | was einmal schiefging und was daraus folgt — die Fallen, wortgleich erhalten |
 | **[`docs/MODUL-STAND.md`](docs/MODUL-STAND.md)** | wo jedes Modul 00–25 steht |
