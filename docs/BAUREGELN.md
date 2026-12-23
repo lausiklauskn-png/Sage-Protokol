@@ -145,6 +145,8 @@ Vorbilder: Modul 22 `hardReloadApp` (Präfixliste), Sage `index.html` und `sbkim
 
 *Herkunft: FA CSS Dialog-Block; WPP „Einstellungen im neuen Design“, „Unterblätter“; PA 0.9.59, `ANPASSUNGEN` A11.*
 
+**Rechtliches (2026-12-23, Entscheid des Betreibers laut HS5):** Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen in Apps nur in den Einstellungen, ohne Fußzeile. Eine App, die eine andere in ihrem Fenster einbettet, muss deren Fußzeile abschalten können. Hinweise zur Sache (z. B. „Offenes Brett: andere können mitlesen“) sind davon nicht erfasst und bleiben sichtbar.
+
 ## 9. Fortschritt und Daten
 
 - **Nichts wartet still.** Je Vorgang genau ein benannter Balken mit „k von n“, „Abbrechen/Anhalten“; ohne Menge ein laufender Streifen. Speichern läuft still und meldet sich erst nach 1,2 s.
