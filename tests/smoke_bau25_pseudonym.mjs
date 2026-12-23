@@ -128,9 +128,9 @@ ok(wirft(() => P.makeToken("iban", 1)) && wirft(() => P.parseVault("kein json"))
 
 // --- 10) Verfassung ---
 ok(P._meta.protocolVersion === "0.1" && P._meta.buildFree === true, "10a protocolVersion 0.1, build-frei");
-ok(P._meta.defaultTypes.join("+") === "SCHLUESSEL+MAIL+IBAN+BETRAG+RECHNUNG+TELEFON+DATUM", "10b alle sieben Sorten standardmäßig an");
+ok(P._meta.defaultTypes.join("+") === "SCHLUESSEL+MAIL+IBAN+BETRAG+RECHNUNG+TELEFON+DATUM+ADRESSE", "10b alle acht Sorten standardmäßig an");
 ok(P._meta.ausgefallen.length === 0, "10c in Node fällt kein Muster aus", P._meta.ausgefallen.join());
-ok(P._meta.generation === 2, "10d Generation 2");
+ok(P._meta.generation === 3, "10d Generation 3");
 
 // --- 11) Namensvorschläge — nur ein Vorschlag (Grenzen-Liste 4c) ---
 const NV = "Sehr geehrte Frau Dr. Schmidt,\nsehr geehrte Damen und Herren,\nbitte Herrn Meier Bescheid geben.\n" +
@@ -147,6 +147,28 @@ ok(nv.every(x => NV.slice(x.start, x.end) === x.name) && nv.find(x => x.name ===
 ok(!P.suggestNames(NV, { values: ["meier"] }).some(x => x.name === "Meier"), "11h schon bekannte Namen werden nicht noch einmal vorgeschlagen");
 ok(P.find(NV).length === 0 && !P.pseudonymize(NV).text.includes("⟦NAME"), "11i ein Vorschlag verdeckt NICHTS — find und pseudonymize bleiben unberührt");
 ok(wirft(() => P.suggestNames(null)), "11j text kein String → wirft");
+
+// --- 12) Anschrift (Übernahme aus Meine-Familienakte, alle Beispiele erfunden) ---
+const adr = (t) => P.find(t).filter((f) => f.type === "ADRESSE").map((f) => f.value).join("|");
+ok(adr("Ich wohne ABC-Straße 5.") === "ABC-Straße 5", "12a Bindestrich-Straße mit Kürzel", adr("Ich wohne ABC-Straße 5."));
+ok(adr("Kornmarkt 7,12345 Beispielstadt") === "Kornmarkt 7|12345 Beispielstadt", "12b Kompositum und PLZ ohne Leerzeichen nach dem Komma");
+ok(adr("Neuer Wall 10 und Lindenhof 3") === "Neuer Wall 10|Lindenhof 3", "12c Beiwort vor kurzer Endung, angehängte Endung");
+ok(adr("in der Musterstraße 12a heute") === "Musterstraße 12a", "12d angehängtes Straßenwort");
+ok(adr("Am Alten Markt 7 und mehr") === "Am Alten Markt 7", "12e Straße mit Verhältniswort");
+ok(adr("Karl-Muster-Straße 5") === "Karl-Muster-Straße 5", "12f mehrteiliger Name bleibt ganz");
+ok(adr("Straße des 17. Juni 5") === "Straße des 17. Juni 5", "12g Straße des …");
+ok(adr("Die Straße 5 ist zu, auf Platz 1, der Anstieg 5 war steil") === "", "12h Gegenrichtung: kein Name, keine Anschrift");
+ok(adr("Stellplatz 20,00 EUR, Arbeits-Platz 3, In der Anlage 3, Im Mai 12 Stück") === "", "12i Gegenrichtung: Betrag, Zählwort, Monat");
+ok(adr("Postleitzahl 12345 Stück") === "", "12j Gegenrichtung: PLZ ohne Straße davor ist kein Fund");
+const an = P.pseudonymize("Bitte an ABC-Straße 5,12345 Beispielstadt senden.");
+ok(!/ABC|Beispielstadt|12345/.test(an.text) && P.rehydrate(an.text, an.map) === "Bitte an ABC-Straße 5,12345 Beispielstadt senden.", "12k verdeckt und wieder zurück", an.text);
+ok(adr("AWO-Weg 3") === "", "12l bekannte Grenze: „AWO-Weg 3“ bleibt stehen (wie in der Vorlage)");
+// Zeitprobe: lange Zeilen, die verschachtelte Muster zum Stehen brächten.
+for (const [n, t] of [["Bindestriche", "A-".repeat(20000)], ["große Wörter", "Aa ".repeat(20000) + "Straße 5"],
+  ["Bindestrich-Kette", "Bb-".repeat(20000) + "Weg 1"], ["viele Funde", "Straße 5 ".repeat(5000)], ["Verhältniswort", "Am " + "Aa ".repeat(20000)]]) {
+  const start = Date.now(); P.find(t);
+  ok(Date.now() - start < 1500, "12m Zeitprobe: " + n, (Date.now() - start) + " ms");
+}
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail === 0 ? 0 : 1);

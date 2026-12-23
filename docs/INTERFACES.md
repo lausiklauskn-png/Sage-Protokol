@@ -822,7 +822,9 @@ Bietet (öffentlich):
                                           // Spore-Schreibvorgang (Modul 02 assembliert daraus die Spore).
   getModelSource()                        → "local" | "remote" | null  // (2026-07-11) woher das Modell kam
   getModelRoot()                          → string | null              // (2026-10-13) Wurzel des eigenen Servers, nur bei "local"
-  getModelFallback()                      → null | {from, reason, droppedCacheEntries}  // (2026-10-15) Rückfall auf HuggingFace
+  getModelFallback()                      → null | {from, reason, droppedCacheEntries, sharedKept}  // (2026-10-15) Rückfall auf HuggingFace.
+                                          // (2026-12-23) Zwischenspeicher-Einträge werden NUR entfernt, wenn die
+                                          // Wurzel im Ordner der Seite liegt; sonst sharedKept:true, 0 entfernt.
 
   Modell-Quelle (2026-10-13, ADDITIV): setzt die App VOR dem ersten init()
     window.SBKIM_MODEL_ROOT = "https://<eigener-server>/models/"
@@ -5247,10 +5249,11 @@ Identitäts-Hygiene (Bau 23.C 2026-07-11 + Härtung Identitäts-Isolierung
                                               // Fehlt sie: wie bisher. Sonst zählt nur true (Einschalten, vor Suche,
                                               // vor Senden); _meta.fragenBeiSperre zählt die unbeantworteten.
   cleanupSharedOrigin(opts?) → Promise<{ dbDeleted, dbKept, swUnregistered,
-                               cachesDeleted, notes }>  // löscht NUR die eigene Origin
+                               cachesDeleted, notes }>  // NUR der eigene Worker (scope = Seite) und Vorräte mit window.SBKIM_VORRAT_PRAEFIX; ohne Angabe keine
                                               // (geteilter Topf + SW + Caches; eigene
                                               // Schublade bleibt). opts.deleteSharedDb
-                                              // (Default true) steuert das DB-Löschen
+                                              // (Default true) steuert das DB-Löschen; ohne eigenes
+                                              // dbSuffix (opts oder configure) wird `sbkim` NIE gelöscht
   repairAndReconnect(opts?) → Promise<{ ok, cleaned, created, protectedIdentity,
                                migratedIdentity, identityNote, nodeId, reason,
                                reloadHint }>  // Modus B (nutzer-ausgelöst, zerstörend).
