@@ -12,7 +12,7 @@ const PROBE = "tests/smoke_bau23_sperre.mjs";
 const FAELLE = [
   { was: "gesperrt wird trotzdem gesucht und geantwortet", trifft: "4 gesperrt wird auch nicht gesucht",
     alt: "if (!(await darfGeradeAntworten())) { fragenBeiSperre++; forgetQid(q.qid); return; }", neu: "" },
-  { was: "Sperre während der Suche zählt nicht", trifft: "6 Sperre während der Suche",
+  { was: "Sperre während der Suche zählt nicht", trifft: "6a Sperre während der Suche",
     alt: "if (!(await darfGeradeAntworten())) { fragenBeiSperre++; return; }", neu: "" },
   { was: "Einschalten trotz Sperre", trifft: "7 gesperrt lässt sich",
     alt: 'if (!(await darfGeradeAntworten())) return { ok: false', neu: 'if (false) return { ok: false' },
@@ -22,6 +22,8 @@ const FAELLE = [
     alt: 'global.console.warn("MODUL 23: Antworten ohne canAnswer', neu: 'void ("MODUL 23: Antworten ohne canAnswer' },
   { was: "Warnung auch mit Angabe", trifft: "2b mit canAnswer keine Warnung",
     alt: "if ((cfg.canAnswer === undefined || cfg.canAnswer === null) && global.console", neu: "if (global.console" },
+  { was: "Sperre beim Unterschreiben zählt nicht", trifft: "6b Sperre beim Unterschreiben",
+    alt: "if (!nochOffen) { fragenBeiSperre++; return; }", neu: "" },
 ];
 const kopie = mkdtempSync(join(tmpdir(), "sage-bau23s-"));
 let schlecht = 0;

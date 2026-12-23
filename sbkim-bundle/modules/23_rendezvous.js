@@ -2154,15 +2154,19 @@
             try {
               // Noch einmal: während der Suche kann die App gesperrt worden sein.
               if (!(await darfGeradeAntworten())) { fragenBeiSperre++; return; }
+              var inhalt = await netPacke(await zettelSignieren({
+                kind: RDV_QUERY_RES_KIND, qid: q.qid,
+                toNodeId: q.fromNodeId, fromNodeId: ownId,
+                fromName: cfg.nodeName, results: results, ts: nowSec(),
+              }), fragTagA);
+              // Letzte Abfrage direkt vor dem Senden: Unterschreiben dauert.
+              var nochOffen = await darfGeradeAntworten();
+              if (!nochOffen) { fragenBeiSperre++; return; }
               await relay.publish({
                 kind: NOSTR_KIND,
                 created_at: nowSec(),
                 tags: [["t", fragTagA]],
-                content: await netPacke(await zettelSignieren({
-                  kind: RDV_QUERY_RES_KIND, qid: q.qid,
-                  toNodeId: q.fromNodeId, fromNodeId: ownId,
-                  fromName: cfg.nodeName, results: results, ts: nowSec(),
-                }), fragTagA),
+                content: inhalt,
               });
               answeredCount++;
             } catch (_e) { /* fail-soft: Antwort verloren, kein Bruch */ }
