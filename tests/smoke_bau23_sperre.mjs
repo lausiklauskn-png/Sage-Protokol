@@ -15,8 +15,8 @@ const ok = (c, n, i) => { if (c) { pass++; console.log("  ok   " + n); } else { 
 const warte = () => new Promise((r) => setTimeout(r, 30));
 
 async function aufbau(canAnswer, treffer) {
-  const gesendet = []; let lauscher = null; let suchen = 0;
-  const w = { console: { info() {}, warn() {}, log() {}, error() {} }, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL };
+  const gesendet = [], warnungen = []; let lauscher = null; let suchen = 0;
+  const w = { console: { info() {}, warn(m) { warnungen.push(String(m)); }, log() {}, error() {} }, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL };
   w.window = w; w.globalThis = w;
   vm.runInNewContext(code, w);
   const R = w.SbkimRendezvous;
@@ -30,7 +30,7 @@ async function aufbau(canAnswer, treffer) {
   R.configure(cfg);
   let n = 0;
   return {
-    R, gesendet, suchen: () => suchen,
+    R, gesendet, warnt: () => warnungen.filter((m) => m.includes("canAnswer")).length, suchen: () => suchen,
     frage: async () => {
       lauscher && lauscher({ content: JSON.stringify({ kind: "sbkim-query", qid: "q" + (++n), toNodeId: "eigene-kennung-erfunden", fromNodeId: "fremde-kennung", text: "Rechnung" }) });
       await warte();
@@ -44,11 +44,14 @@ ok((await a.R.enableAnswering()).ok, "1a ohne canAnswer lässt sich Antworten ei
 await a.frage();
 ok(a.antworten() === 1, "1b ohne canAnswer wird geantwortet wie bisher", a.antworten());
 
+ok(a.warnt() === 1, "1c ohne canAnswer steht eine Warnung in der Konsole", a.warnt());
+
 let offen = true;
 a = await aufbau(() => offen);
 await a.R.enableAnswering();
 await a.frage();
 ok(a.antworten() === 1, "2 entsperrt wird geantwortet", a.antworten());
+ok(a.warnt() === 0, "2b mit canAnswer keine Warnung", a.warnt());
 offen = false;
 await a.frage();
 ok(a.antworten() === 1, "3 gesperrt nach dem Einschalten: keine Antwort", a.antworten());

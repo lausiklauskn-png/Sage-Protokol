@@ -2053,6 +2053,9 @@
     if (answerUnsub) return { ok: true, reason: "Antworten läuft schon (idempotent)." };
     var relay = resolveRelay();
     if (!relay) return { ok: false, reason: "Kein Nostr-Relais-Client (Modul 05b) verfügbar." };
+    if ((cfg.canAnswer === undefined || cfg.canAnswer === null) && global.console && global.console.warn) {
+      global.console.warn("MODUL 23: Antworten ohne canAnswer eingeschaltet — eine Sperre der App wird nicht beachtet (configure({ canAnswer })).");
+    }
     if (!(await darfGeradeAntworten())) return { ok: false, reason: "Gerade gesperrt — Antworten lässt sich erst nach dem Entsperren einschalten." };
     var nbA = await netBereit();
     if (!nbA.ok) return { ok: false, reason: nbA.reason };

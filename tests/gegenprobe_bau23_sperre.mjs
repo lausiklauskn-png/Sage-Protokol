@@ -18,6 +18,10 @@ const FAELLE = [
     alt: 'if (!(await darfGeradeAntworten())) return { ok: false', neu: 'if (false) return { ok: false' },
   { was: "ein Fehler gilt als offen", trifft: "8 im Zweifel gesperrt: Fehler",
     alt: "catch (_e) { return false; }\n  }\n  var fragenBeiSperre", neu: "catch (_e) { return true; }\n  }\n  var fragenBeiSperre" },
+  { was: "die vergessene Angabe fällt nicht auf", trifft: "1c ohne canAnswer steht eine Warnung",
+    alt: 'global.console.warn("MODUL 23: Antworten ohne canAnswer', neu: 'void ("MODUL 23: Antworten ohne canAnswer' },
+  { was: "Warnung auch mit Angabe", trifft: "2b mit canAnswer keine Warnung",
+    alt: "if ((cfg.canAnswer === undefined || cfg.canAnswer === null) && global.console", neu: "if (global.console" },
 ];
 const kopie = mkdtempSync(join(tmpdir(), "sage-bau23s-"));
 let schlecht = 0;
