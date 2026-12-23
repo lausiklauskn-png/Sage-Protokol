@@ -5246,10 +5246,11 @@ Identitäts-Hygiene (Bau 23.C 2026-07-11 + Härtung Identitäts-Isolierung
                                               // würde (fail-soft; ohne Migrations-Pfad
                                               // unverändert)
   cleanupSharedOrigin(opts?) → Promise<{ dbDeleted, dbKept, swUnregistered,
-                               cachesDeleted, notes }>  // löscht NUR die eigene Origin
+                               cachesDeleted, notes }>  // NUR der eigene Worker (scope = Seite) und Vorräte mit window.SBKIM_VORRAT_PRAEFIX; ohne Angabe keine
                                               // (geteilter Topf + SW + Caches; eigene
                                               // Schublade bleibt). opts.deleteSharedDb
-                                              // (Default true) steuert das DB-Löschen
+                                              // (Default true) steuert das DB-Löschen; ohne eigenes
+                                              // dbSuffix (opts oder configure) wird `sbkim` NIE gelöscht
   repairAndReconnect(opts?) → Promise<{ ok, cleaned, created, protectedIdentity,
                                migratedIdentity, identityNote, nodeId, reason,
                                reloadHint }>  // Modus B (nutzer-ausgelöst, zerstörend).
