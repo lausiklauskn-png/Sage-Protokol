@@ -5245,6 +5245,9 @@ Identitäts-Hygiene (Bau 23.C 2026-07-11 + Härtung Identitäts-Isolierung
                                               // herübergeholt, BEVOR eine neue erzeugt
                                               // würde (fail-soft; ohne Migrations-Pfad
                                               // unverändert)
+  configure({ canAnswer })                    // (2026-12-23) fn → true|Promise<true>: App darf gerade antworten.
+                                              // Fehlt sie: wie bisher. Sonst zählt nur true (Einschalten, vor Suche,
+                                              // vor Senden); _meta.fragenBeiSperre zählt die unbeantworteten.
   cleanupSharedOrigin(opts?) → Promise<{ dbDeleted, dbKept, swUnregistered,
                                cachesDeleted, notes }>  // NUR der eigene Worker (scope = Seite) und Vorräte mit window.SBKIM_VORRAT_PRAEFIX; ohne Angabe keine
                                               // (geteilter Topf + SW + Caches; eigene

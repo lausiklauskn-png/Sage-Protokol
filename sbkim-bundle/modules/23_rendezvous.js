@@ -1524,6 +1524,7 @@
     if (opts.storage !== undefined) cfg.storage = opts.storage;
     if (typeof opts.dbSuffix === "string" && opts.dbSuffix.length > 0) cfg.dbSuffix = opts.dbSuffix;
     if (typeof opts.createIdentity === "function") cfg.createIdentity = opts.createIdentity;
+    if (opts.canAnswer !== undefined) cfg.canAnswer = opts.canAnswer;
     if (opts.prepareCorpus !== undefined) {
       cfg.prepareCorpus = (typeof opts.prepareCorpus === "function") ? opts.prepareCorpus : null;
       answerCorpusEnsured = false; // neuer Provider → beim nächsten Antwort-AN neu koppeln
@@ -2054,12 +2055,27 @@
     return answerTimestamps.filter(function (e) { return e.u; }).length < RDV_QUERY_UNSIGNED_MAX_PER_MIN;
   }
 
+  // ---- Sperre der App (2026-12-23) ----
+  // Die App meldet mit configure({ canAnswer: fn }), ob sie gerade antworten
+  // darf (z. B. nicht bei gesperrter Ablage). Ohne Angabe wie bisher. Ist eine
+  // Angabe da, zählt nur ein ausdrückliches true — alles andere schweigt.
+  async function darfGeradeAntworten() {
+    if (cfg.canAnswer === undefined || cfg.canAnswer === null) return true;
+    if (typeof cfg.canAnswer !== "function") return false;
+    try { return (await cfg.canAnswer()) === true; } catch (_e) { return false; }
+  }
+  var fragenBeiSperre = 0;                  // _meta
+
   // ---- enableAnswering(): Antwortrecht bewusst einschalten ----
   async function enableAnswering(opts) {
     opts = (opts && typeof opts === "object") ? opts : {};
     if (answerUnsub) return { ok: true, reason: "Antworten läuft schon (idempotent)." };
     var relay = resolveRelay();
     if (!relay) return { ok: false, reason: "Kein Nostr-Relais-Client (Modul 05b) verfügbar." };
+    if ((cfg.canAnswer === undefined || cfg.canAnswer === null) && global.console && global.console.warn) {
+      global.console.warn("MODUL 23: Antworten ohne canAnswer eingeschaltet — eine Sperre der App wird nicht beachtet (configure({ canAnswer })).");
+    }
+    if (!(await darfGeradeAntworten())) return { ok: false, reason: "Gerade gesperrt — Antworten lässt sich erst nach dem Entsperren einschalten." };
     var nbA = await netBereit();
     if (!nbA.ok) return { ok: false, reason: nbA.reason };
     var fragTagA = netFragen();
@@ -2112,6 +2128,7 @@
               if (stand === "bestaetigt") { try { darf = await absenderVerbuergt(q); } catch (_e) { darf = false; } }
               if (!darf) { fragenNichtVerbuergt++; return; }
             }
+            if (!(await darfGeradeAntworten())) { fragenBeiSperre++; forgetQid(q.qid); return; }
             var unsigniert = stand !== "bestaetigt";
             var ohneAufwand = !powPruefen(q);     // S3
             if (!underRateLimit(unsigniert, ohneAufwand)) return;   // Überschuss still verwerfen
@@ -2135,6 +2152,8 @@
               } catch (_e) { results = []; }      // ehrlich leer statt Bruch
             }
             try {
+              // Noch einmal: während der Suche kann die App gesperrt worden sein.
+              if (!(await darfGeradeAntworten())) { fragenBeiSperre++; return; }
               await relay.publish({
                 kind: NOSTR_KIND,
                 created_at: nowSec(),
@@ -2450,6 +2469,7 @@
         queryVouchMax: RDV_QUERY_VOUCH_MAX,       // S5b
         answerOnlyVouched: answerOnlyVouched(),   // S5b
         fragenNichtVerbuergt: fragenNichtVerbuergt, // S5b: nicht beantwortet, Absender nicht verbürgt
+        fragenBeiSperre: fragenBeiSperre,         // nicht beantwortet, App gesperrt
         issuedPerCardMax: RDV_ISSUED_PER_CARD_MAX,   // S5b Teil 2
         empfehlungenAbgeholt: empfehlungenAbgeholt,  // S5b Teil 2
         vouchAnchors: idListe(vouchCfg.anchors).length, // S5 (init-Anker, ohne Netzadmin)

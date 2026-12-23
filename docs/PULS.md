@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-23 · Modul 23: Sperre beim Antworten, Vorschlag Netz-Code (Sage-Sitzung)
+- **Getan:** `configure({ canAnswer })`, Probe und Gegenprobe; [Vorschlag](VORSCHLAG_NETZCODE_ABLAGE.md). **Offen:** Merge und Weg für den Code (Klaus).
+
 ## 2026-12-23 · Modul 03 löscht kein geteiltes Sprachmodell mehr (Sage-Sitzung)
 - **Getan:** Beim Rückfall wird nur eine Kopie im Ordner der App gelöscht; Probe und Gegenprobe. **Offen:** Merge (Klaus), Verteilung (HS5).
 
