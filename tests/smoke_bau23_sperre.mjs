@@ -14,7 +14,7 @@ let pass = 0, fail = 0;
 const ok = (c, n, i) => { if (c) { pass++; console.log("  ok   " + n); } else { fail++; console.log("  FAIL " + n + (i ? "  → " + i : "")); } };
 const warte = () => new Promise((r) => setTimeout(r, 30));
 
-async function aufbau(canAnswer, treffer) {
+async function aufbau(canAnswer, treffer, beimUnterschreiben) {
   const gesendet = [], warnungen = []; let lauscher = null; let suchen = 0;
   const w = { console: { info() {}, warn(m) { warnungen.push(String(m)); }, log() {}, error() {} }, setTimeout, clearTimeout, TextEncoder, TextDecoder, URL };
   w.window = w; w.globalThis = w;
@@ -23,7 +23,7 @@ async function aufbau(canAnswer, treffer) {
   const cfg = {
     nodeName: "Probe",
     relayClient: { publish: async (e) => { gesendet.push(e); return { ok: true }; }, subscribe: (f, h) => { lauscher = h; return () => { lauscher = null; }; } },
-    spore: { getOwnSpore: async () => ({ id: "eigene-kennung-erfunden" }), getNodeId: async () => "eigene-kennung-erfunden" },
+    spore: { signDetached: async () => { if (beimUnterschreiben) beimUnterschreiben(); return "unterschrift-erfunden"; }, getOwnSpore: async () => ({ id: "eigene-kennung-erfunden" }), getNodeId: async () => "eigene-kennung-erfunden" },
     match: { queryLocal: async (t) => { if (t !== "aufwärmen") { suchen++; if (treffer) await treffer(); } return [{ label: "Erfundene Akte", score: 0.9 }]; } },
   };
   if (canAnswer !== undefined) cfg.canAnswer = canAnswer;
@@ -59,10 +59,19 @@ ok(a.suchen() === 1, "4 gesperrt wird auch nicht gesucht", a.suchen());
 ok(a.R._meta.fragenBeiSperre === 1, "5 die Frage wird gezählt", a.R._meta.fragenBeiSperre);
 
 offen = true;
-a = await aufbau(() => offen, async () => { offen = false; });
+let unterschrieben = 0;
+a = await aufbau(() => offen, async () => { offen = false; }, () => { unterschrieben++; });
 await a.R.enableAnswering();
+unterschrieben = 0;
 await a.frage();
 ok(a.antworten() === 0, "6 Sperre während der Suche: nichts geht hinaus", a.antworten());
+ok(unterschrieben === 0, "6a Sperre während der Suche: es wird nicht unterschrieben", unterschrieben);
+
+offen = true;
+a = await aufbau(() => offen, null, () => { offen = false; });
+await a.R.enableAnswering();
+await a.frage();
+ok(a.antworten() === 0, "6b Sperre beim Unterschreiben: nichts geht hinaus", a.antworten());
 
 a = await aufbau(() => false);
 const r = await a.R.enableAnswering();
