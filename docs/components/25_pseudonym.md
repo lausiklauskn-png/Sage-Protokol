@@ -12,6 +12,19 @@ Klaus. **Spec:** `docs/E2E-VERTRAULICHKEIT.md §1.1`.
 **Generation 3 – Bauplan (14.11.2026):** `docs/components/25_pseudonym-gen3-bauplan.md` – Ausgangslage für jede weitere
 Verbesserung und jeden Einbau (deutsche Nummern mit Prüfziffer, Marke gegen doppeltes Pseudonymisieren, Profile im Pro-Tresor).
 
+## Generation 3 (2026-12-22): Sorte ADRESSE
+
+Übernahme der Straßen-Regel aus Meine-Familienakte (`lib/maske.ts`, Stand
+`dba6a8cd`): Straße mit Hausnummer (angehängt, mit Bindestrich wie „ABC-Straße 5“,
+Komposita wie „Kornmarkt 7“, mit Verhältniswort wie „Am Alten Markt 7“, „Straße
+des 17. Juni 5“), dahinter PLZ und Ort, auch ohne Leerzeichen nach dem Komma.
+Standardmäßig an.
+
+**Nicht übernommen** aus der Vorlage: Formularfelder, Orte ohne Straße davor,
+Straßen ohne Straßenwort vor PLZ, Versalien und Zusätze statt Hausnummer, die
+Formwort-Liste. **Bekannte Grenzen:** „AWO-Weg 3“, „Mühlenhain 3“ mitten im Satz
+ohne PLZ; Straße ohne Hausnummer.
+
 ## Was Generation 2 ändert
 
 | | Generation 1 (2026-07-16) | Generation 2 (2026-09-28) |
@@ -70,8 +83,8 @@ Punkt B6, X25519 → ECDH → HKDF → AES-GCM). Grad B ist tragbar, solange der
 - **Namen und andere Werte aus einer Liste**: `values: ["Eva Muster"]` (Sorte
   `NAME`) oder `values: [{ value: "Eva Muster", type: "KUNDE" }]`. Namen rät das
   Modul nie — ohne Liste wird kein Name gemeldet.
-- **Eingebaute Sorten** (`types`, Vorgabe alle sieben; `EMAIL`/`TEL` werden als
-  alte Namen verstanden): SCHLUESSEL · MAIL · TELEFON · IBAN · BETRAG · RECHNUNG · DATUM.
+- **Eingebaute Sorten** (`types`, Vorgabe alle acht; `EMAIL`/`TEL` werden als
+  alte Namen verstanden): SCHLUESSEL · MAIL · TELEFON · IBAN · BETRAG · RECHNUNG · DATUM · ADRESSE.
 - **DATUM** (Klaus 2026-10-02, Grenzen-Liste Punkt 4: Geburtsdaten): `12.03.2026`,
   `1.3.85`, `2026-03-12`, `12/03/2026`, `12. März 2026`, `3. Jan.`. Tag und Monat
   müssen gültig sein; Versionsnummern, IP-Adressen und Uhrzeiten bleiben stehen.

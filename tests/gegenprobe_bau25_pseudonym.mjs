@@ -50,7 +50,7 @@ const FAELLE = [
     alt: "if (isString(w) && w.length && text.indexOf(w) !== -1) return w;", neu: "" },
   { was: "alter Sortenname EMAIL wird ignoriert", trifft: "8b alter Sortenname",
     alt: "var ALIAS = { EMAIL: \"MAIL\", TEL: \"TELEFON\" };", neu: "var ALIAS = {};" },
-  { was: "Telefon standardmäßig aus (wie Generation 1)", trifft: "10b alle sieben Sorten",
+  { was: "Telefon standardmäßig aus (wie Generation 1)", trifft: "10b alle acht Sorten",
     alt: "var DEFAULT_TYPES = ORDER.slice();", neu: "var DEFAULT_TYPES = ORDER.filter(function (t) { return t !== \"TELEFON\"; });" },
   { was: "Datum ohne Prüfung des Tages", trifft: "1v Gegenrichtung",
     alt: "var TAG = \"(?:0?[1-9]|[12]\\\\d|3[01])\"", neu: "var TAG = \"(?:\\\\d{1,2})\"" },
@@ -72,6 +72,16 @@ const FAELLE = [
     alt: "DATUM_STRICH, DATUM_ISO, DATUM_WORT", neu: "DATUM_STRICH, DATUM_WORT" },
   { was: "DATUM standardmäßig aus", trifft: "1o Datum TT.MM.JJJJ",
     alt: "var DEFAULT_TYPES = ORDER.slice();", neu: "var DEFAULT_TYPES = ORDER.filter(function (t) { return t !== \"DATUM\"; });" },
+  { was: "Bindestrich-Teile werden nicht mitgenommen", trifft: "12a Bindestrich-Straße",
+    alt: "ab = i - (vor.length - k); q = k;\n      }\n      var verbunden", neu: "q = k;\n      }\n      var verbunden" },
+  { was: "PLZ und Ort hinter der Straße fallen weg", trifft: "12b Kompositum",
+    alt: "if (ort) {", neu: "if (false) {" },
+  { was: "Endungen wie Kornmarkt fallen weg", trifft: "12c Beiwort",
+    alt: "if (!eigen && !endung && !haus) continue;", neu: "if (!eigen) continue;" },
+  { was: "„Die Straße 5“ wird verdeckt", trifft: "12h Gegenrichtung",
+    alt: "if (!zusatz && ab === i && (eigen || haus || solo)) continue;", neu: "" },
+  { was: "ADRESSE ist gar nicht angeschlossen", trifft: "12d angehängtes",
+    alt: "rules: [], stellen: adressStellen };", neu: "rules: [] };" },
 ];
 
 const kopie = mkdtempSync(join(tmpdir(), "sage-bau25-"));
