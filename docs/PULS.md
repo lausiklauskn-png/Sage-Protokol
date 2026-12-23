@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-23 · Modul 03 löscht kein geteiltes Sprachmodell mehr (Sage-Sitzung)
+- **Getan:** Beim Rückfall wird nur eine Kopie im Ordner der App gelöscht; Probe und Gegenprobe. **Offen:** Merge (Klaus), Verteilung (HS5).
+
 ## 2026-12-22 · Regel „Neu laden nur das Eigene“ und Befund (Sage-Sitzung)
 - **Getan:** BAUREGELN § 5a, [Befund](BEFUND_NEU_LADEN_2026-12-22.md). **Offen:** Modul 23 räumt noch alle Apps des Ursprungs ab.
 

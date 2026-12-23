@@ -137,14 +137,43 @@ const KEEP = [
   const fb = E.getModelFallback();
   ok(fb && fb.from === ROOT, "getModelFallback().from nennt die Wurzel", JSON.stringify(fb));
   ok(fb && /create a session/.test(fb.reason), "getModelFallback().reason trägt den Fehler", fb && fb.reason);
-  ok(fb && fb.droppedCacheEntries === 2, "zwei Zwischenspeicher-Einträge entfernt", fb && fb.droppedCacheEntries);
-  ok(globalThis.__cacheName === "transformers-cache", "Speicher heißt transformers-cache", globalThis.__cacheName);
-  ok(BAD.every((u) => !store.has(u)), "Einträge der Wurzel sind weg", JSON.stringify([...store.keys()]));
+  ok(fb && fb.droppedCacheEntries === 0 && fb.sharedKept === true, "geteilte Wurzel: nichts entfernt", JSON.stringify(fb));
+  ok(BAD.every((u) => store.has(u)), "Einträge der geteilten Wurzel bleiben", JSON.stringify([...store.keys()]));
   ok(KEEP.every((u) => store.has(u)), "HuggingFace und fremdes Modell bleiben", JSON.stringify([...store.keys()]));
   const v = await E.embedQuery("Rückfall prüfen");
   ok(v instanceof Float32Array && v.length === 384, "embedQuery liefert nach Rückfall einen Vektor", v && v.length);
   ok(logs.some(([k, m]) => k === "warn" && /Rückfall auf HuggingFace/.test(m) && m.includes(ROOT)), "Warnung nennt Rückfall und Wurzel", JSON.stringify(logs));
   ok(logs.some(([k, m]) => k === "info" && /Quelle: HuggingFace — Rückfall/.test(m)), "Selbstauskunft nennt den Rückfall (H)", JSON.stringify(logs));
+
+  console.log("== C2) Wurzel im eigenen Ordner → eigene Kopie wird repariert ==");
+  const vorher = globalThis.location;
+  globalThis.location = { href: ROOT + "index.html" };
+  store = installCaches([...BAD, ...KEEP]);
+  freshFx((e) => e.local === true);
+  E = loadFresh();
+  await E.init();
+  const eigen = E.getModelFallback();
+  ok(eigen && eigen.droppedCacheEntries === 2 && eigen.sharedKept === false, "zwei eigene Zwischenspeicher-Einträge entfernt", JSON.stringify(eigen));
+  ok(globalThis.__cacheName === "transformers-cache", "Speicher heißt transformers-cache", globalThis.__cacheName);
+  ok(BAD.every((u) => !store.has(u)), "eigene Einträge sind weg", JSON.stringify([...store.keys()]));
+  ok(KEEP.every((u) => store.has(u)), "im eigenen Ordner bleiben HuggingFace und fremdes Modell", JSON.stringify([...store.keys()]));
+  globalThis.location = vorher;
+
+  console.log("== C3) geteilte Standard-Wurzel /models/ → nichts löschen, Speicher übergehen ==");
+  globalThis.SBKIM_MODEL_ROOT = undefined;
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("/models/")) return { ok: true, headers: { get: () => "application/json" }, text: async () => '{"model_type":"bert"}' };
+    throw new Error("kein Netz im Test");
+  };
+  const geteilt = "https://lausiklauskn-png.github.io/models/" + MODEL + "/config.json";
+  store = installCaches([geteilt]);
+  freshFx((e) => e.local === true);
+  E = loadFresh();
+  await E.init();
+  ok(store.has(geteilt), "geteilte Standard-Wurzel bleibt");
+  ok(fakeMod.env.useBrowserCache === false, "zweiter Weg übergeht den Zwischenspeicher", fakeMod.env.useBrowserCache);
+  globalThis.SBKIM_MODEL_ROOT = ROOT;
+  globalThis.fetch = fetchLocalOk();
 
   console.log("== D) auch HuggingFace scheitert → ModelLoadError ==");
   installCaches([...BAD]);
