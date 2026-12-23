@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-22 · Modul 25 Generation 3: Sorte ADRESSE (Sage-Sitzung)
+- **Getan:** Straßen-Regel aus Meine-Familienakte (dba6a8cd) in Modul 25 und Pinnwand-Kopie; Proben und Gegenprobe ergänzt. **Offen:** Gerätetest; PR wartet auf HS5.
+
 ## 2026-12-22 · Regel „Neu laden nur das Eigene“ und Befund (Sage-Sitzung)
 - **Getan:** BAUREGELN § 5a, [Befund](BEFUND_NEU_LADEN_2026-12-22.md). **Offen:** Modul 23 räumt noch alle Apps des Ursprungs ab.
 
