@@ -5245,6 +5245,13 @@ Identitäts-Hygiene (Bau 23.C 2026-07-11 + Härtung Identitäts-Isolierung
                                               // herübergeholt, BEVOR eine neue erzeugt
                                               // würde (fail-soft; ohne Migrations-Pfad
                                               // unverändert)
+  configure({ netzAblage: { lesen, schreiben, entfernen } })  // (2026-12-23) Netz-Einstellung samt Code im
+                                              // Tresor der App statt in localStorage. lesen() → String|null, wirft
+                                              // wenn gesperrt. Bis openNetworkStore() ist das Netz „ungueltig“
+                                              // (nie still öffentlich). Alter Klartext zieht beim Öffnen um.
+  openNetworkStore()  → null (ohne Ablage) | Promise<{ ok, present?, migrated?, reason? }>  // nach dem Entsperren
+  closeNetworkStore()                         // beim Sperren: Netz zu, Code aus dem Modul
+                                              // saveNetwork liefert mit Ablage zusätzlich written: Promise<{ok,reason?}>
   configure({ canAnswer })                    // (2026-12-23) fn → true|Promise<true>: App darf gerade antworten.
                                               // Fehlt sie: wie bisher. Sonst zählt nur true (Einschalten, vor Suche,
                                               // vor Senden); _meta.fragenBeiSperre zählt die unbeantworteten.

@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-23 · Modul 23: Netz-Code im Tresor der App (Sage-Sitzung)
+- **Getan:** `netzAblage` + Öffnen/Sperren, Umzug des Klartexts, Probe und Gegenprobe. **Offen:** Merge; Apps mit Tresor müssen es anschließen.
+
 ## 2026-12-23 · Modul 23: Sperre beim Antworten, Vorschlag Netz-Code (Sage-Sitzung)
 - **Getan:** `configure({ canAnswer })`, Probe und Gegenprobe; [Vorschlag](VORSCHLAG_NETZCODE_ABLAGE.md). **Offen:** Merge und Weg für den Code (Klaus).
 

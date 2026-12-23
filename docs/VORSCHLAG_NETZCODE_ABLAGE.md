@@ -11,8 +11,11 @@ Mit dem Code lassen sich Karten, Fragen und Antworten dieses Netzes lesen und se
 | C. Kennwort beim Verbinden | verschlüsselt ohne Tresor | Kennwort bei jedem Start, kein selbsttätiges Verbinden | ein Schritt mehr |
 
 **Empfehlung: A**, ohne Angabe bleibt es wie heute, und das Mycel-Fenster sagt dann dazu, dass der Code
-unverschlüsselt auf dem Gerät liegt. B allein würde Schutz vortäuschen. A macht `loadNetwork`,
-`readNetwork` und `saveNetwork` asynchron (Schnittstelle, zuerst INTERFACES). Noch nicht gebaut.
+unverschlüsselt auf dem Gerät liegt. B allein würde Schutz vortäuschen. Gebaut am 2026-12-23
+(Betreiber-Entscheid für A, laut HS5): `netzAblage`, `openNetworkStore`, `closeNetworkStore`; Schnittstelle in
+INTERFACES. Die App ruft beim Entsperren `openNetworkStore()` und beim Sperren `closeNetworkStore()`.
+Grenzen: ein schon gefülltes Code-Feld im Mycel-Fenster bleibt bis zum Neuladen stehen; das Fenster verbindet
+nach einem späten Entsperren nicht von selbst.
 
 ## Sperre beim Antworten (gebaut)
 

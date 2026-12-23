@@ -320,8 +320,54 @@
   function netSchluessel() {
     return cfg.dbSuffix ? NETZ_SPEICHER_PRAEFIX + cfg.dbSuffix : null;
   }
+  // ---- Netz-Code im Tresor der App (2026-12-23) ----
+  // configure({ netzAblage: { lesen, schreiben, entfernen } }): die Einstellung
+  // samt Code liegt dann im Tresor der App, nie mehr in localStorage. lesen()
+  // wirft bei gesperrtem Tresor und gibt null, wenn nichts gespeichert ist.
+  // RIEGEL: solange die Ablage zu ist, ist das Netz „ungueltig" — nichts geht
+  // ins öffentliche Netz. Ohne netzAblage bleibt alles wie bisher.
+  var ABLAGE_ZU = "Der Netz-Code liegt im Tresor der App — erst entsperren.";
+  var ablageInhalt;                      // undefined = zu · null = leer · String
+  function ablageSperren() {
+    ablageInhalt = undefined;
+    if (answerUnsub) { try { answerUnsub(); } catch (_e) {} answerUnsub = null; }
+    net = { lage: "ungueltig", rdvTag: null, qryTag: null, key: null, pending: null, reason: ABLAGE_ZU };
+  }
+  // Ansicht der Ablage wie ein Speicher (getItem); null = keine Ablage im Spiel.
+  function ablageSicht(store) {
+    if (store || !cfg.netzAblage) return null;
+    return { getItem: function () { return ablageInhalt === undefined ? null : ablageInhalt; } };
+  }
+  // Nach dem Entsperren: liest die Ablage, holt eine alte Klartext-Einstellung
+  // herüber und wendet die Einstellung an. null, wenn es keine Ablage gibt.
+  function openNetworkStore() {
+    var a = cfg.netzAblage;
+    if (!a) return null;
+    return (async function () {
+      var roh;
+      try { roh = await a.lesen(); } catch (_e) { ablageSperren(); return { ok: false, reason: ABLAGE_ZU }; }
+      var k = netSchluessel(), st = netStore();
+      var alt = null;
+      try { alt = (st && k) ? st.getItem(k) : null; } catch (_e) {}
+      var umgezogen = false;
+      if (alt) {
+        try {
+          // Die Tresor-Fassung gewinnt; der Klartext geht erst, wenn sie sicher liegt.
+          if (!roh) { await a.schreiben(alt); roh = alt; umgezogen = true; }
+          st.removeItem(k);
+        } catch (_e) { roh = roh || alt; }
+      }
+      ablageInhalt = roh || null;
+      var stand = readNetwork();
+      if (stand.present) await applyNetwork(stand.ok ? stand.setting : (stand.value || {}));
+      else await setNetwork(null);
+      return { ok: true, present: stand.present, migrated: umgezogen };
+    })();
+  }
+  function closeNetworkStore() { if (cfg.netzAblage) ablageSperren(); }
+
   function loadNetwork(store) {
-    var st = netStore(store), k = netSchluessel();
+    var st = ablageSicht(store) || netStore(store), k = netSchluessel();
     if (!st || !k) return null;
     var roh; try { roh = st.getItem(k); } catch (_e) { return null; }
     if (!roh) return null;
@@ -333,7 +379,11 @@
   // loadNetwork gibt dann null zurück — und null hieße für einen Aufrufer
   // „öffentlich". Genau das darf eine kaputte Einstellung nie werden (Riegel).
   function readNetwork(store) {
-    var st = netStore(store), k = netSchluessel();
+    if (!store && cfg.netzAblage && ablageInhalt === undefined) {
+      // Zu ist nicht „nichts gespeichert": null hieße für den Aufrufer öffentlich.
+      return { present: true, ok: false, value: {}, reason: ABLAGE_ZU };
+    }
+    var st = ablageSicht(store) || netStore(store), k = netSchluessel();
     if (!st || !k) return { present: false };
     var roh; try { roh = st.getItem(k); } catch (_e) { return { present: false }; }
     if (!roh) return { present: false };
@@ -349,6 +399,19 @@
     if (!k) return { ok: false, reason: "Ohne dbSuffix wird nicht gespeichert (geteilte Adresse)." };
     var r = checkNetSetting(setting);
     if (!r.ok) return r;
+    if (!store && cfg.netzAblage) {
+      if (ablageInhalt === undefined) return { ok: false, reason: ABLAGE_ZU };
+      var vorher = ablageInhalt, neu = JSON.stringify(r.setting);
+      ablageInhalt = neu;
+      // written meldet, ob der Tresor wirklich geschrieben hat.
+      var written = Promise.resolve().then(function () { return cfg.netzAblage.schreiben(neu); }).then(
+        function () { return { ok: true }; },
+        function (e) {
+          if (ablageInhalt === neu) ablageInhalt = vorher;
+          return { ok: false, reason: "Speichern im Tresor fehlgeschlagen: " + (e && e.message ? e.message : e) };
+        });
+      return { ok: true, setting: r.setting, written: written };
+    }
     var st = netStore(store);
     if (!st) return { ok: false, reason: "Kein Speicher verfügbar." };
     try { st.setItem(k, JSON.stringify(r.setting)); } catch (e) { return { ok: false, reason: "Speichern fehlgeschlagen: " + (e && e.message ? e.message : e) }; }
@@ -357,6 +420,10 @@
   function clearNetwork(store) {
     var st = netStore(store), k = netSchluessel();
     if (st && k) { try { st.removeItem(k); } catch (_e) {} }
+    if (!store && cfg.netzAblage) {
+      if (ablageInhalt !== undefined) ablageInhalt = null;
+      try { Promise.resolve(cfg.netzAblage.entfernen()).catch(function () {}); } catch (_e) {}
+    }
     return { ok: true };
   }
   // Wendet eine Einstellung an: 05b-Relais UND Code. null → öffentliches Netz.
@@ -1513,6 +1580,7 @@
   }
 
   // ---- init / configure ----
+  function ablageFehlt() { return Promise.reject(new Error("netzAblage braucht lesen, schreiben, entfernen.")); }
   function applyOpts(opts) {
     if (!opts || typeof opts !== "object") return;
     if (typeof opts.nodeName === "string" && opts.nodeName.length > 0) cfg.nodeName = opts.nodeName;
@@ -1525,6 +1593,13 @@
     if (typeof opts.dbSuffix === "string" && opts.dbSuffix.length > 0) cfg.dbSuffix = opts.dbSuffix;
     if (typeof opts.createIdentity === "function") cfg.createIdentity = opts.createIdentity;
     if (opts.canAnswer !== undefined) cfg.canAnswer = opts.canAnswer;
+    if (opts.netzAblage !== undefined && opts.netzAblage !== cfg.netzAblage) {
+      var na = opts.netzAblage;
+      var brauchbar = na && typeof na.lesen === "function" && typeof na.schreiben === "function" && typeof na.entfernen === "function";
+      // Eine unbrauchbare Ablage sperrt, statt still in den Klartext zu fallen.
+      cfg.netzAblage = na === null ? null : (brauchbar ? na : { lesen: ablageFehlt, schreiben: ablageFehlt, entfernen: ablageFehlt });
+      if (cfg.netzAblage) ablageSperren();
+    }
     if (opts.prepareCorpus !== undefined) {
       cfg.prepareCorpus = (typeof opts.prepareCorpus === "function") ? opts.prepareCorpus : null;
       answerCorpusEnsured = false; // neuer Provider → beim nächsten Antwort-AN neu koppeln
@@ -2412,6 +2487,8 @@
     readNetwork: readNetwork,
     saveNetwork: saveNetwork,
     clearNetwork: clearNetwork,
+    openNetworkStore: openNetworkStore,
+    closeNetworkStore: closeNetworkStore,
     applyNetwork: applyNetwork,
     get _meta() {
       return {
