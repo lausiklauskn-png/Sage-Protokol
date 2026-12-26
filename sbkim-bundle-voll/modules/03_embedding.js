@@ -9,10 +9,10 @@
  * Public surface (registered on window.SbkimEmbedding):
  *   init() -> Promise<void>                          // loads the model (model_quantized.onnx 118 MB, measured 2026-10-13)
  *   isReady() -> boolean                             // „rechnet"; nach einem Ausfall false
- *   init({worker?, timeoutMs?, loadTimeoutMs?, pingMs?})  // Fristen: je Text 20 s, Laden 120 s ohne Fortschritt
+ *   init({worker?, timeoutMs?, minTimeoutMs?, loadTimeoutMs?, pingMs?})  // Wachzeit: je Text 20 s, mind. 40 s; Laden 120 s
  *   reload() -> Promise<void>                        // Rechenteil verwerfen, frisch laden
  *   getModelInfo()                                   // Kennung; unbekannt = null
- *   Fehler-Codes: "zeitueberschreitung" · "rechenteil_ausgefallen"
+ *   Fehler-Codes: "zeitueberschreitung" · "rechenteil_ausgefallen" · "modell_nicht_auf_dem_geraet"
  *   embedQuery(text) -> Promise<Float32Array(384)>
  *   embedPassage(text) -> Promise<Float32Array(384)>
  *   embedQueryBatch(texts) -> Promise<Float32Array[]>
@@ -154,16 +154,58 @@
   var workerPending = Object.create(null); // id -> {resolve,reject,type,limit,timer,pings}
 
   // --- Fristen und Ausfall (2026-12-26) -------------------------------------
-  // Kein Aufruf bleibt offen. Rechnen: timeoutMs JE TEXT. Laden: loadTimeoutMs
+  // Fristen zählen WACHZEIT (Zeit, in der die Seite lief), nicht die Uhr.
+  // Nach einem Ausfall wird nur neu geladen, wenn das Modell auf dem Gerät
+  // liegt; sonst Fehler "modell_nicht_auf_dem_geraet" — die App fragt und ruft
+  // reload(). Ein Download passiert nie ungefragt.
+  // Kein Aufruf bleibt offen. Rechnen: timeoutMs JE TEXT, mindestens minTimeoutMs. Laden: loadTimeoutMs
   // OHNE Fortschritt. Läuft eine Rechen-Frist ab, wird erst gepingt (nach dem
   // Standby laufen Uhren sofort ab, obwohl der Worker nur schlief); antwortet er
   // innerhalb von pingMs, beginnt die Frist neu — höchstens MAX_PINGS Mal.
   // Nach einem Ausfall lädt der nächste Aufruf EINMAL frisch; fällt auch das
   // aus, wird jeder weitere Aufruf sofort abgelehnt, bis reload() gerufen wird.
-  var timeoutMs = 20000, loadTimeoutMs = 120000, pingMs = 5000;
+  var timeoutMs = 20000, minTimeoutMs = 40000, loadTimeoutMs = 120000, pingMs = 5000;
   var MAX_PINGS = 2;
   var MAX_OUTAGES = 2;
   var outages = 0;            // Ausfälle in Folge; eine Rechnung setzt auf 0
+  var mustBeLocal = false;    // nach Ausfall: nur laden, was schon hier liegt
+
+  function computeLimit(count) { return Math.max(minTimeoutMs, timeoutMs * count); }
+
+  // Zählt die Frist in kleinen Schritten: nach dem Standby zählt nur EIN Schritt.
+  function awakeTimer(ms, done) {
+    var left = ms, handle = null;
+    function step() {
+      var part = Math.min(left, 1000, Math.max(1, Math.ceil(ms / 10)));
+      handle = global.setTimeout(function () {
+        left -= part;
+        if (left > 0) step(); else done();
+      }, part);
+    }
+    step();
+    return { cancel: function () { if (handle !== null) global.clearTimeout(handle); handle = null; } };
+  }
+
+  // Liegt die Modelldatei schon auf dem Gerät? Im Zweifel: nein.
+  async function modelOnDevice() {
+    var file = EMBEDDING_MODEL + "/onnx/model_quantized.onnx";
+    var urls;
+    var source = await detectModelSource();
+    if (source === "local") {
+      var own = absoluteUrl(modelRoot + file);
+      // In der App ausgeliefert (APK/Desktop): kein Netz nötig.
+      if (/^(file|capacitor):/.test(own) || /^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(own)) return true;
+      urls = [own];
+    } else {
+      urls = [absoluteUrl(LOCAL_MODEL_ROOT + file), "https://huggingface.co/" + EMBEDDING_MODEL + "/resolve/main/onnx/model_quantized.onnx"];
+    }
+    try {
+      if (!global.caches || typeof global.caches.open !== "function") return false;
+      var cache = await global.caches.open(MODEL_CACHE_NAME);
+      var keys = await cache.keys();
+      return keys.some(function (k) { return urls.indexOf((k && k.url) || String(k)) !== -1; });
+    } catch (_e) { return false; }
+  }
 
   function isReady() {
     // „rechnet": ein beendeter oder ausgefallener Rechenteil zählt nicht.
@@ -399,14 +441,14 @@
   }
 
   function clearTimer(slot) {
-    if (slot.timer !== null) { global.clearTimeout(slot.timer); slot.timer = null; }
+    if (slot.timer !== null) { slot.timer.cancel(); slot.timer = null; }
   }
 
   function arm(id, ms) {
     var slot = workerPending[id];
     if (!slot) return;
     clearTimer(slot);
-    slot.timer = global.setTimeout(function () { expire(id); }, ms);
+    slot.timer = awakeTimer(ms, function () { expire(id); });
   }
 
   // Fortschritt oder ein Ergebnis: der Worker lebt, wartende Fristen beginnen neu.
@@ -486,6 +528,7 @@
   function outage(err) {
     outages++;
     rejectPending(err);
+    mustBeLocal = true;
     resetLoaders();
     pipePromise = null;
   }
@@ -501,6 +544,7 @@
     resetLoaders();
     pipePromise = null;
     outages = 0;
+    mustBeLocal = false; // ausdrücklich verlangt: darf auch herunterladen
     return init();
   }
 
@@ -537,7 +581,7 @@
   function postToWorker(msg) {
     return new Promise(function (resolve, reject) {
       var id = ++workerReqId;
-      var limit = msg.type === "embed" ? timeoutMs * msg.texts.length : loadTimeoutMs;
+      var limit = msg.type === "embed" ? computeLimit(msg.texts.length) : loadTimeoutMs;
       workerPending[id] = { resolve: resolve, reject: reject, type: msg.type, limit: limit, timer: null, pings: 0, pinging: false };
       msg.id = id;
       msg.cfg = makeCfg();
@@ -560,10 +604,10 @@
       var timer = null, done = false;
       function bump() {
         if (done) return;
-        if (timer !== null) global.clearTimeout(timer);
-        timer = global.setTimeout(function () { done = true; reject(timeoutError(ms)); }, ms);
+        if (timer !== null) timer.cancel();
+        timer = awakeTimer(ms, function () { done = true; reject(timeoutError(ms)); });
       }
-      function end(fn, v) { if (done) return; done = true; global.clearTimeout(timer); fn(v); }
+      function end(fn, v) { if (done) return; done = true; if (timer !== null) timer.cancel(); fn(v); }
       bump();
       start(bump).then(function (v) { end(resolve, v); }, function (e) { end(reject, e); });
     });
@@ -612,6 +656,8 @@
     workerReady = false;
     workerFailed = false;
     workerTried = false;
+    // Altes Modell im Haupt-Faden freigeben, sonst liegen zwei im Speicher.
+    try { if (pipe && typeof pipe.dispose === "function") Promise.resolve(pipe.dispose()).catch(noop); } catch (_d) { /* nb */ }
     pipe = null;
     mainPipePromise = null;
   }
@@ -624,11 +670,15 @@
     if (opts && opts.worker === false) USE_WORKER = false;
     if (opts) {
       timeoutMs = positive(opts.timeoutMs, timeoutMs);
+      minTimeoutMs = positive(opts.minTimeoutMs, minTimeoutMs);
       loadTimeoutMs = positive(opts.loadTimeoutMs, loadTimeoutMs);
       pingMs = positive(opts.pingMs, pingMs);
     }
     if (pipePromise) return pipePromise.then(noop);
     pipePromise = (async function () {
+      if (mustBeLocal && !(await modelOnDevice())) {
+        throw codedError("modell_nicht_auf_dem_geraet", "Das Modell liegt nicht auf dem Gerät. Neu laden erst nach Rückfrage (reload()).");
+      }
       modelSource = await detectModelSource();
       try {
         await loadModel();
@@ -663,6 +713,7 @@
     })().catch(function (err) {
       // Reset so a retry can attempt again.
       pipePromise = null;
+      if (err && err.code === "modell_nicht_auf_dem_geraet") throw err;
       throw makeError(
         "ModelLoadError",
         "Modell '" + EMBEDDING_MODEL + "' konnte nicht geladen werden: " +
@@ -699,7 +750,7 @@
     await loadMainPipe();
     var out;
     try {
-      out = await withDeadline(timeoutMs * prefixed.length, function () {
+      out = await withDeadline(computeLimit(prefixed.length), function () {
         return Promise.resolve(pipe(prefixed, { pooling: "mean", normalize: true }));
       });
     } catch (e) {

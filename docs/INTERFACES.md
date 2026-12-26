@@ -822,12 +822,15 @@ Bietet (öffentlich):
                                           // Spore-Schreibvorgang (Modul 02 assembliert daraus die Spore).
   getModelSource()                        → "local" | "remote" | null  // (2026-07-11) woher das Modell kam
   getModelRoot()                          → string | null              // (2026-10-13) Wurzel des eigenen Servers, nur bei "local"
-  init({ worker?, timeoutMs?, loadTimeoutMs?, pingMs? })  // (2026-12-26) Fristen: je Text 20000, Laden 120000
+  init({ worker?, timeoutMs?, minTimeoutMs?, loadTimeoutMs?, pingMs? })  // (2026-12-26) Fristen in Wachzeit: je Text
+                                          // 20000, mindestens 40000 je Aufruf, Laden 120000
                                           // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
   getModelInfo()                          → { id, revision|null, requestedRevision, dim, dtype, file, checksum|null,
                                               source, root, runsIn, pooling, normalized, maxTokens, … }
-                                          // Fehler.code: "zeitueberschreitung" | "rechenteil_ausgefallen".
+                                          // Fehler.code: "zeitueberschreitung" | "rechenteil_ausgefallen" | "modell_nicht_auf_dem_geraet".
+                                          // Nach Ausfall lädt Modul 03 nur neu, wenn die Modelldatei auf dem Gerät
+                                          // liegt; sonst fragt die App und ruft reload().
                                           // isReady() = „rechnet“. Nach Ausfall lädt der nächste Aufruf einmal neu;
                                           // zweimal in Folge → sofort abgelehnt bis reload().
   getModelFallback()                      → null | {from, reason, droppedCacheEntries, sharedKept}  // (2026-10-15) Rückfall auf HuggingFace.

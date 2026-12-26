@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const ok = (c, n, i) => { if (c) { pass++; console.log("  ok   " + n); } else { fail++; console.log("  FAIL " + n + (i !== undefined ? "  → " + i : "")); } };
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const FAKE = "data:text/javascript," + encodeURIComponent(
-  "export const env={};export async function pipeline(){return async function(t){if(globalThis.__haengt)return new Promise(function(){});return {data:new Float32Array(t.length*384).fill(1)};};}");
+  "export const env={};export async function pipeline(){const f=async function(t){if(globalThis.__haengt)return new Promise(function(){});return {data:new Float32Array(t.length*384).fill(1)};};f.dispose=function(){if(globalThis.__frei)globalThis.__frei();};return f;}");
 
 // Welche Rolle der nächste gebaute Worker spielt, steht in rollen[].
 let rollen = [], gebaut = [];
@@ -24,6 +24,7 @@ class FalscherWorker {
     if (m.type === "ping") { this.pings++; if (this.rolle !== "stumm") this.send({ type: "pong", id: m.id }); return; }
     const antwort = { type: "result", id: m.id, data: new Float32Array(m.texts.length * 384).fill(1), count: m.texts.length };
     if (this.rolle === "gut") this.send(antwort);
+    if (this.rolle === "standby") { this.send(antwort, 180); setTimeout(() => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 150), 5); } // Seite steht 150 ms
     if (this.rolle === "schlief") this.send(antwort, 90);      // Antwort erst nach abgelaufener Frist, Ping geht
     if (this.rolle === "langsam") this.send(antwort, 90);      // Stapel: 4 × 40 ms Frist reichen
     if (this.rolle === "stirbt") setTimeout(() => this.onerror && this.onerror(), 5);
@@ -38,8 +39,11 @@ globalThis.Blob = globalThis.Blob || class {};
 URL.createObjectURL = () => "blob:falsch";
 globalThis.fetch = async () => { throw new Error("kein Netz im Test"); };
 console.info = () => {}; console.warn = () => {};
+const HF = "https://huggingface.co/Xenova/multilingual-e5-small/resolve/main/onnx/model_quantized.onnx";
+let aufDemGeraet = [HF];
+globalThis.caches = { open: async () => ({ keys: async () => aufDemGeraet.map((url) => ({ url })), delete: async () => true }) };
 
-function frisch(neueRollen, mitWorker = true) {
+function frisch(neueRollen, mitWorker = true, minMs = 1) {
   rollen = neueRollen.slice(); gebaut = [];
   globalThis.Worker = mitWorker ? FalscherWorker : undefined;
   delete globalThis.SbkimEmbedding;
@@ -47,7 +51,7 @@ function frisch(neueRollen, mitWorker = true) {
     .replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE));
   new Function("window", "globalThis", "console", src)(globalThis, globalThis, console);
   const E = globalThis.SbkimEmbedding;
-  return E.init({ timeoutMs: 40, loadTimeoutMs: 200, pingMs: 30 }).then(() => E);
+  return E.init({ timeoutMs: 40, minTimeoutMs: minMs, loadTimeoutMs: 200, pingMs: 30 }).then(() => E);
 }
 // Ergebnis oder Fehler — nie länger als 2 s warten.
 const ausgang = (p) => Promise.race([p.then((v) => ({ v }), (e) => ({ e })), warte(2000).then(() => ({ offen: true }))]);
@@ -106,6 +110,32 @@ globalThis.__haengt = false;
 
 const info = (await frisch(["gut"])).getModelInfo();
 ok(info.id === "Xenova/multilingual-e5-small" && info.dim === 384 && info.revision === null && info.checksum === null && info.runsIn === "worker", "9 Modellkennung, Unbekanntes bleibt null", JSON.stringify(info));
+
+E = await frisch(["standby"], true, 100);
+a = await ausgang(E.embedQuery("x"));
+ok(a.v && gebaut[0].pings === 0, "10 Standby zählt nicht als Wartezeit", code(a) + " pings " + gebaut[0].pings);
+
+E = await frisch(["langsam"], true, 150);
+a = await ausgang(E.embedQuery("x"));
+ok(a.v && gebaut[0].pings === 0, "11 Mindestfrist gilt", code(a) + " pings " + gebaut[0].pings);
+
+aufDemGeraet = [];
+E = await frisch(["stumm", "gut"]);
+await ausgang(E.embedQuery("x"));
+a = await ausgang(E.embedQuery("x"));
+ok(code(a) === "modell_nicht_auf_dem_geraet" && gebaut.length === 1, "12a ohne Modell auf dem Gerät kein Neuladen", code(a) + " " + gebaut.length);
+await ausgang(E.reload());
+a = await ausgang(E.embedQuery("x"));
+ok(a.v && gebaut.length === 2, "12b nach Rückfrage (reload) wird geladen", code(a));
+aufDemGeraet = [HF];
+
+let frei = 0;
+globalThis.__frei = () => { frei++; };
+E = await frisch([], false);
+globalThis.__haengt = true;
+await ausgang(E.embedQuery("x"));
+globalThis.__haengt = false;
+ok(frei === 1, "13 das alte Modell im Haupt-Faden wird freigegeben", frei);
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail ? 1 : 0);
