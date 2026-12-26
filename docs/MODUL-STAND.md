@@ -20,7 +20,7 @@
 | 00 | `docs/components/00_doku_fenster.md` | spec ausstehend |
 | 01 | `docs/components/01_storage.md` | spec ausstehend |
 | 02 | `docs/components/02_spore.md` | spec ausstehend |
-| 03 | `docs/components/03_embedding.md` | spec ausstehend |
+| 03 | `docs/components/03_embedding.md` | gebaut, im Einsatz · Karte abgeglichen 2026-12-26 · Regel: [`BAUREGEL_BEDEUTUNGSSUCHE.md`](BAUREGEL_BEDEUTUNGSSUCHE.md) |
 | 04 | `docs/components/04_match.md` | spec ausstehend |
 | 05 | `docs/components/05_anastomose.md` | **Fertig** · `src/modules/05_anastomose.js` gebaut, Cross-Knoten-Handshake live 2026-05-16 (status.json `score: fertig`) |
 | 06 | `docs/components/06_heterokaryose.md` | **Code-Stub** (gebaut + headless-grün 25/25, `src/modules/06_heterokaryose.js`) · Browser-Sichttest offen — „Code-Stub" heißt gebaut, nicht leer |
