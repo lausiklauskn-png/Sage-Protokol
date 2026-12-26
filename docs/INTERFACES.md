@@ -822,6 +822,14 @@ Bietet (öffentlich):
                                           // Spore-Schreibvorgang (Modul 02 assembliert daraus die Spore).
   getModelSource()                        → "local" | "remote" | null  // (2026-07-11) woher das Modell kam
   getModelRoot()                          → string | null              // (2026-10-13) Wurzel des eigenen Servers, nur bei "local"
+  init({ worker?, timeoutMs?, loadTimeoutMs?, pingMs? })  // (2026-12-26) Fristen: je Text 20000, Laden 120000
+                                          // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
+  reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
+  getModelInfo()                          → { id, revision|null, requestedRevision, dim, dtype, file, checksum|null,
+                                              source, root, runsIn, pooling, normalized, maxTokens, … }
+                                          // Fehler.code: "zeitueberschreitung" | "rechenteil_ausgefallen".
+                                          // isReady() = „rechnet“. Nach Ausfall lädt der nächste Aufruf einmal neu;
+                                          // zweimal in Folge → sofort abgelehnt bis reload().
   getModelFallback()                      → null | {from, reason, droppedCacheEntries, sharedKept}  // (2026-10-15) Rückfall auf HuggingFace.
                                           // (2026-12-23) Zwischenspeicher-Einträge werden NUR entfernt, wenn die
                                           // Wurzel im Ordner der Seite liegt; sonst sharedKept:true, 0 entfernt.
