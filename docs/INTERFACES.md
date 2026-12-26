@@ -823,7 +823,7 @@ Bietet (öffentlich):
   getModelSource()                        → "local" | "remote" | null  // (2026-07-11) woher das Modell kam
   getModelRoot()                          → string | null              // (2026-10-13) Wurzel des eigenen Servers, nur bei "local"
   init({ worker?, timeoutMs?, minTimeoutMs?, loadTimeoutMs?, pingMs? })  // (2026-12-26) Fristen in Wachzeit: je Text
-                                          // 20000, mindestens 40000 je Aufruf, Laden 120000
+                                          // 20000, mindestens 40000 je Aufruf, Laden 600000, Quellen-Probe 30000
                                           // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
   getModelInfo()                          → { id, revision|null, requestedRevision, dim, dtype, file, checksum|null,

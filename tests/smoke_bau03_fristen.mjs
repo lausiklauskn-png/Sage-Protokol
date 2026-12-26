@@ -12,7 +12,7 @@ let pass = 0, fail = 0;
 const ok = (c, n, i) => { if (c) { pass++; console.log("  ok   " + n); } else { fail++; console.log("  FAIL " + n + (i !== undefined ? "  → " + i : "")); } };
 const warte = (ms) => new Promise((r) => setTimeout(r, ms));
 const FAKE = "data:text/javascript," + encodeURIComponent(
-  "export const env={};export async function pipeline(){const f=async function(t){if(globalThis.__haengt)return new Promise(function(){});return {data:new Float32Array(t.length*384).fill(1)};};f.dispose=function(){if(globalThis.__frei)globalThis.__frei();};return f;}");
+  "export const env={};export async function pipeline(){globalThis.__rufe=(globalThis.__rufe||0)+1;if(globalThis.__laden)await globalThis.__laden(env);const f=async function(t){if(globalThis.__haengt)return new Promise(function(){});return {data:new Float32Array(t.length*384).fill(1)};};f.dispose=function(){if(globalThis.__frei)globalThis.__frei();};return f;}");
 
 // Welche Rolle der nächste gebaute Worker spielt, steht in rollen[].
 let rollen = [], gebaut = [];
@@ -20,7 +20,13 @@ class FalscherWorker {
   constructor() { this.rolle = rollen.shift() || "gut"; this.terminated = false; this.pings = 0; gebaut.push(this); }
   send(d, ms = 0) { setTimeout(() => { if (!this.terminated && this.onmessage) this.onmessage({ data: d }); }, ms); }
   postMessage(m) {
-    if (m.type === "init") return this.send({ type: "ready", id: m.id });
+    if (m.type === "init") return this.rolle === "laedt" ? undefined : this.send({ type: "ready", id: m.id });
+    if (this.rolle === "rechnet") { // rechnet synchron: Aufträge und Pings der Reihe nach
+      const frei = Math.max(Date.now(), this.frei || 0);
+      if (m.type === "ping") { this.pings++; return this.send({ type: "pong", id: m.id }, frei - Date.now()); }
+      this.frei = frei + m.texts.length * 8;
+      return this.send({ type: "result", id: m.id, data: new Float32Array(m.texts.length * 384).fill(1), count: m.texts.length }, this.frei - Date.now());
+    }
     if (m.type === "ping") { this.pings++; if (this.rolle !== "stumm") this.send({ type: "pong", id: m.id }); return; }
     const antwort = { type: "result", id: m.id, data: new Float32Array(m.texts.length * 384).fill(1), count: m.texts.length };
     if (this.rolle === "gut") this.send(antwort);
@@ -136,6 +142,100 @@ globalThis.__haengt = true;
 await ausgang(E.embedQuery("x"));
 globalThis.__haengt = false;
 ok(frei === 1, "13 das alte Modell im Haupt-Faden wird freigegeben", frei);
+
+// ── Prüfbefunde der unabhängigen Durchsicht ─────────────────────────────────
+E = await frisch(["rechnet"], true, 20);
+await E.init({ timeoutMs: 20 });
+const zugleich = await Promise.all([ausgang(E.embedPassageBatch(Array(16).fill("t"))), ausgang(E.embedQuery("x"))]);
+ok(zugleich.every((x) => x.v) && !gebaut[0].terminated, "14 Stapel und Suche zugleich: kein falsches „tot“", zugleich.map(code).join());
+
+const SERVER = "/models/";
+let cfgAntworten = Infinity, geloescht = 0, hfRufe = 0;
+const lokal = () => {
+  globalThis.fetch = async (u) => {
+    if (String(u).startsWith(SERVER) && cfgAntworten-- > 0) return { ok: true, headers: { get: () => "application/json" }, text: async () => '{"model_type":"bert"}' };
+    throw new Error("kein Netz");
+  };
+};
+globalThis.location = { href: "https://beispiel.test/app/" };
+globalThis.caches = { open: async () => ({ keys: async () => aufDemGeraet.map((url) => ({ url })), delete: async () => { geloescht++; return true; } }) };
+const SERVER_DATEI = "https://beispiel.test/models/Xenova/multilingual-e5-small/onnx/model_quantized.onnx";
+
+async function nachAusfall() {
+  lokal(); cfgAntworten = Infinity; aufDemGeraet = [SERVER_DATEI];
+  const M = await frisch([], false);
+  globalThis.__haengt = true; await ausgang(M.embedQuery("x")); globalThis.__haengt = false;
+  return M;
+}
+E = await nachAusfall();
+globalThis.__laden = async (env) => { if (env.allowRemoteModels) hfRufe++; else throw new Error("Modell vom Gerät nicht startbar"); };
+a = await ausgang(E.embedQuery("x"));
+ok(code(a) === "modell_nicht_auf_dem_geraet" && hfRufe === 0, "15a nach Ausfall kein Ausweichen auf HuggingFace", code(a) + " hf " + hfRufe);
+globalThis.__laden = null;
+
+E = await nachAusfall();
+cfgAntworten = 1;
+globalThis.__laden = async (env) => { if (env.allowRemoteModels) hfRufe++; };
+a = await ausgang(E.embedQuery("x"));
+ok(a.v && hfRufe === 0 && E.getModelSource() === "local", "15b Netz weg zwischen den Proben: Quelle bleibt", code(a) + " " + E.getModelSource());
+globalThis.__laden = null;
+
+for (const mitWorker of [false, true]) {
+  lokal(); cfgAntworten = Infinity; geloescht = 0; hfRufe = 0; globalThis.__rufe = 0;
+  let fertig;
+  globalThis.__laden = (env) => { if (env.allowRemoteModels) hfRufe++; return new Promise((r) => { fertig = r; }); };
+  rollen = ["laedt"]; gebaut = [];
+  globalThis.Worker = mitWorker ? FalscherWorker : undefined;
+  delete globalThis.SbkimEmbedding;
+  const src = readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8")
+    .replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE));
+  new Function("window", "globalThis", "console", src)(globalThis, globalThis, console);
+  const M = globalThis.SbkimEmbedding;
+  const erst = await ausgang(M.init({ loadTimeoutMs: 60, minTimeoutMs: 40, timeoutMs: 40 }));
+  const wo = mitWorker ? "Worker" : "Haupt-Faden";
+  ok(code(erst) === "zeitueberschreitung" && geloescht === 0 && hfRufe === 0, "16a Ladefrist (" + wo + "): nichts gelöscht, Quelle bleibt", code(erst) + " " + geloescht + " " + hfRufe);
+  if (!mitWorker) {
+    const zweiter = ausgang(M.embedQuery("x"));
+    await warte(10); fertig();
+    a = await zweiter;
+    ok(a.v && globalThis.__rufe === 1, "16b ein laufendes Laden wird nicht verdoppelt", code(a) + " Rufe " + globalThis.__rufe);
+  }
+  globalThis.__laden = null;
+}
+
+globalThis.fetch = () => new Promise(() => {});
+rollen = []; globalThis.Worker = FalscherWorker; delete globalThis.SbkimEmbedding;
+new Function("window", "globalThis", "console", readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8"))(globalThis, globalThis, console);
+a = await ausgang(globalThis.SbkimEmbedding.init({ probeTimeoutMs: 40 }));
+ok(code(a) === "zeitueberschreitung", "17 config.json antwortet nie: Fehler statt offen", code(a));
+globalThis.fetch = async () => { throw new Error("kein Netz im Test"); };
+aufDemGeraet = [HF];
+
+E = await frisch(["stumm", "stumm", "gut"]);
+await ausgang(E.embedQuery("x")); await ausgang(E.embedQuery("x"));
+await ausgang(E.init());
+a = await ausgang(E.embedQuery("x"));
+ok(a.v, "18 ein ausdrückliches init() hebt die Sperre auf", code(a));
+
+lokal(); cfgAntworten = Infinity;
+rollen = ["laedt", "gut"]; gebaut = []; globalThis.Worker = FalscherWorker; delete globalThis.SbkimEmbedding;
+new Function("window", "globalThis", "console", readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8")
+  .replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE)))(globalThis, globalThis, console);
+const N = globalThis.SbkimEmbedding;
+const alterAufruf = ausgang(N.embedQuery("x"));
+await warte(20);
+await ausgang(N.reload());
+a = await alterAufruf;
+const neu = await ausgang(N.embedQuery("y"));
+ok(a.v && neu.v && gebaut.length === 2 && !gebaut[1].terminated, "19 reload() während des Ladens: der neue Lauf bleibt heil", code(a) + " " + code(neu) + " " + gebaut.length);
+globalThis.fetch = async () => { throw new Error("kein Netz im Test"); };
+
+E = await frisch([], false);
+globalThis.__haengt = true;
+await Promise.all([ausgang(E.embedQuery("x")), ausgang(E.embedQuery("y"))]);
+globalThis.__haengt = false;
+a = await ausgang(E.embedQuery("z"));
+ok(a.v, "20 ein Hänger mit zwei Aufrufen zählt als EIN Ausfall", code(a));
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail ? 1 : 0);
