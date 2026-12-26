@@ -1,10 +1,31 @@
 # Modul 03 — Embedding
 
-> **Status:** 🟦 Code-Stub  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
+> **Status:** 🟦 gebaut, in Apps im Einsatz  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
 > **Datei (Code):** `src/modules/03_embedding.js`
 >
 > _Text → 384-dimensionaler Vektor via `Xenova/multilingual-e5-small`.
 > Die Übersetzung von Bedeutung in Geometrie._
+
+Regel für Apps mit Bedeutungssuche: [`BAUREGEL_BEDEUTUNGSSUCHE.md`](../BAUREGEL_BEDEUTUNGSSUCHE.md).
+
+---
+
+## Stand des Codes (abgeglichen 2026-12-26)
+
+Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
+
+- **Oberfläche:** `init`, `isReady`, `embedQuery`, `embedPassage`, `embedQueryBatch`, `embedPassageBatch`,
+  `embedContentVector`, `embedSnippets`, `getModelSource`, `getModelRoot`, `getModelFallback`.
+- **Modell:** `Xenova/multilingual-e5-small`, 384 Werte, L2-normiert, höchstens 512 Token;
+  transformers.js 2.17.2. Die Vorsätze `query: ` / `passage: ` setzt das Modul selbst.
+- **Rechenteil:** ein Modul-Worker; geht er nicht (kein `Worker`, Fehler), rechnet der Haupt-Faden.
+- **Quelle:** eigener Server (`SBKIM_MODEL_ROOT` oder `/models/`), sonst HuggingFace; scheitert das eigene
+  Modell, einmal HuggingFace.
+- **`isReady()`** heißt „Modell wurde geladen“, nicht „der Rechenteil antwortet gerade“: ein still beendeter
+  Worker bleibt `true`.
+- **Fristen:** keine. Eine Anfrage an einen Worker, der nicht antwortet, bleibt offen.
+- **Frisch laden:** keine öffentliche Funktion; nach einem gemeldeten Worker-Fehler übernimmt beim nächsten
+  Aufruf der Haupt-Faden (`isReady()` ist bis dahin `false`), sonst hilft nur Neuladen der Seite.
 
 ---
 
