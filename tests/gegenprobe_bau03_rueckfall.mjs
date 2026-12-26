@@ -29,7 +29,7 @@ const FAELLE = [
     alt: "      env.localModelPath = LOCAL_MODEL_ROOT;\n", neu: "" },
   { was: "Rückfall auch, wenn schon HuggingFace scheiterte", trifft: "nur ein Versuch, kein Rückfall",
     alt: 'if (modelSource !== "local") throw err;', neu: "if (false) throw err;" },
-  { was: "Lader werden nicht zurückgesetzt", trifft: "init() gelingt trotz scheiterndem Server-Modell",
+  { was: "Lader werden nicht zurückgesetzt", trifft: "zweiter Worker gebaut",
     alt: "        resetLoaders();\n        await loadModel();", neu: "        await loadModel();" },
   { was: "ganzer Speicher statt nur der Wurzel", trifft: "im eigenen Ordner bleiben HuggingFace und fremdes Modell",
     alt: "if (u.indexOf(base) === 0 && (await cache.delete(keys[i]))) n++;", neu: "if (await cache.delete(keys[i])) n++;" },

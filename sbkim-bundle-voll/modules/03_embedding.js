@@ -8,7 +8,11 @@
  *
  * Public surface (registered on window.SbkimEmbedding):
  *   init() -> Promise<void>                          // loads the model (model_quantized.onnx 118 MB, measured 2026-10-13)
- *   isReady() -> boolean
+ *   isReady() -> boolean                             // „rechnet"; nach einem Ausfall false
+ *   init({worker?, timeoutMs?, loadTimeoutMs?, pingMs?})  // Fristen: je Text 20 s, Laden 120 s ohne Fortschritt
+ *   reload() -> Promise<void>                        // Rechenteil verwerfen, frisch laden
+ *   getModelInfo()                                   // Kennung; unbekannt = null
+ *   Fehler-Codes: "zeitueberschreitung" · "rechenteil_ausgefallen"
  *   embedQuery(text) -> Promise<Float32Array(384)>
  *   embedPassage(text) -> Promise<Float32Array(384)>
  *   embedQueryBatch(texts) -> Promise<Float32Array[]>
@@ -147,10 +151,32 @@
   var workerFailed = false;   // einmal gescheitert → nie wieder versuchen
   var workerTried = false;
   var workerReqId = 0;
-  var workerPending = Object.create(null); // id -> {resolve,reject}
+  var workerPending = Object.create(null); // id -> {resolve,reject,type,limit,timer,pings}
+
+  // --- Fristen und Ausfall (2026-12-26) -------------------------------------
+  // Kein Aufruf bleibt offen. Rechnen: timeoutMs JE TEXT. Laden: loadTimeoutMs
+  // OHNE Fortschritt. Läuft eine Rechen-Frist ab, wird erst gepingt (nach dem
+  // Standby laufen Uhren sofort ab, obwohl der Worker nur schlief); antwortet er
+  // innerhalb von pingMs, beginnt die Frist neu — höchstens MAX_PINGS Mal.
+  // Nach einem Ausfall lädt der nächste Aufruf EINMAL frisch; fällt auch das
+  // aus, wird jeder weitere Aufruf sofort abgelehnt, bis reload() gerufen wird.
+  var timeoutMs = 20000, loadTimeoutMs = 120000, pingMs = 5000;
+  var MAX_PINGS = 2;
+  var MAX_OUTAGES = 2;
+  var outages = 0;            // Ausfälle in Folge; eine Rechnung setzt auf 0
 
   function isReady() {
-    return pipe !== null || workerReady;
+    // „rechnet": ein beendeter oder ausgefallener Rechenteil zählt nicht.
+    return pipe !== null || (worker !== null && workerReady && !workerFailed);
+  }
+
+  function codedError(code, message) {
+    var e = makeError("EmbeddingError", message);
+    e.code = code;
+    return e;
+  }
+  function timeoutError(ms) {
+    return codedError("zeitueberschreitung", "Keine Antwort des Rechenteils innerhalb von " + ms + " ms.");
   }
 
   function isWorkerActive() {
@@ -163,6 +189,28 @@
 
   function getModelFallback() {
     return modelFallback; // null, solange kein Rückfall nötig war
+  }
+
+  // Kennung des Modells, mit dem Vektoren gerechnet werden. null = unbekannt
+  // (die Revision ist nicht festgenagelt, eine Prüfsumme wird nicht gebildet).
+  function getModelInfo() {
+    return {
+      id: EMBEDDING_MODEL,
+      revision: null,
+      requestedRevision: "main",
+      dim: EMBEDDING_DIM,
+      dtype: "q8",
+      file: "onnx/model_quantized.onnx",
+      checksum: null,
+      source: modelSource,
+      root: modelSource === "local" ? modelRoot : null,
+      runsIn: isWorkerActive() ? "worker" : (pipe ? "main" : null),
+      pooling: "mean",
+      normalized: true,
+      maxTokens: EMBEDDING_MAX_TOKENS,
+      queryPrefix: EMBEDDING_QUERY_PREFIX,
+      passagePrefix: EMBEDDING_PASSAGE_PREFIX,
+    };
   }
 
   function getModelRoot() {
@@ -331,6 +379,7 @@
       '}',
       'self.onmessage=async function(e){',
       '  const m=e.data; if(!m) return;',
+      '  if(m.type==="ping"){ self.postMessage({type:"pong",id:m.id}); return; }',
       '  if(m.type==="init"){',
       '    try{ await ensure(m.cfg); self.postMessage({type:"ready",id:m.id}); }',
       '    catch(err){ self.postMessage({type:"error",id:m.id,error:String((err&&err.message)||err)}); }',
@@ -349,13 +398,60 @@
     ].join("\n");
   }
 
+  function clearTimer(slot) {
+    if (slot.timer !== null) { global.clearTimeout(slot.timer); slot.timer = null; }
+  }
+
+  function arm(id, ms) {
+    var slot = workerPending[id];
+    if (!slot) return;
+    clearTimer(slot);
+    slot.timer = global.setTimeout(function () { expire(id); }, ms);
+  }
+
+  // Fortschritt oder ein Ergebnis: der Worker lebt, wartende Fristen beginnen neu.
+  function rearmAll() {
+    var ids = Object.keys(workerPending);
+    for (var i = 0; i < ids.length; i++) arm(ids[i], workerPending[ids[i]].limit);
+  }
+
+  function takeSlot(id) {
+    var slot = workerPending[id];
+    if (!slot) return null;
+    clearTimer(slot);
+    delete workerPending[id];
+    return slot;
+  }
+
+  function expire(id) {
+    var slot = workerPending[id];
+    if (!slot) return;
+    slot.timer = null;
+    if (slot.type === "init") {
+      // loadModel() fängt das und nimmt den Haupt-Faden.
+      takeSlot(id).reject(timeoutError(slot.limit));
+      return;
+    }
+    if (!slot.pinging && slot.pings < MAX_PINGS) {
+      slot.pings++;
+      slot.pinging = true;
+      try {
+        worker.postMessage({ type: "ping", id: Number(id) });
+        arm(id, pingMs);
+        return;
+      } catch (_e) { /* Ping geht nicht → Ausfall */ }
+    }
+    outage(timeoutError(slot.limit));
+  }
+
   function onWorkerMessage(e) {
     var m = e && e.data;
     if (!m) return;
-    if (m.type === "progress") { emitProgress(m.data); return; }
+    if (m.type === "progress") { rearmAll(); emitProgress(m.data); return; }
     var slot = workerPending[m.id];
     if (!slot) return;
-    delete workerPending[m.id];
+    if (m.type === "pong") { slot.pinging = false; arm(m.id, slot.limit); return; }
+    takeSlot(m.id);
     if (m.type === "ready") {
       workerReady = true;
       slot.resolve();
@@ -365,22 +461,47 @@
     } else if (m.type === "error") {
       slot.reject(makeError("EmbeddingError", "Worker: " + m.error));
     }
+    rearmAll();
+  }
+
+  function rejectPending(err) {
+    var ids = Object.keys(workerPending);
+    for (var i = 0; i < ids.length; i++) {
+      var s = takeSlot(ids[i]);
+      try { s.reject(err); } catch (_x) { /* nb */ }
+    }
   }
 
   // Worker als gescheitert markieren → alle offenen Anfragen fallen zurück.
   function failWorker(err) {
     workerFailed = true;
     workerReady = false;
-    var ids = Object.keys(workerPending);
-    for (var i = 0; i < ids.length; i++) {
-      var s = workerPending[ids[i]];
-      delete workerPending[ids[i]];
-      try {
-        s.reject(err || makeError("EmbeddingError", "Embedding-Worker gescheitert"));
-      } catch (_x) { /* nb */ }
-    }
+    rejectPending(err || makeError("EmbeddingError", "Embedding-Worker gescheitert"));
     try { if (worker && worker.terminate) worker.terminate(); } catch (_y) { /* nb */ }
     worker = null;
+  }
+
+  // Echter Ausfall (stumm, onerror, messageerror): alles vergessen, offene
+  // Zusagen mit Fehler; der nächste Aufruf lädt frisch.
+  function outage(err) {
+    outages++;
+    rejectPending(err);
+    resetLoaders();
+    pipePromise = null;
+  }
+
+  function workerBroke(text) {
+    var err = codedError("rechenteil_ausgefallen", text);
+    if (workerReady) outage(err); else failWorker(err);
+  }
+
+  // Öffentlich: Rechenteil verwerfen und das Modell frisch laden.
+  function reload() {
+    rejectPending(codedError("rechenteil_ausgefallen", "Neu geladen."));
+    resetLoaders();
+    pipePromise = null;
+    outages = 0;
+    return init();
   }
 
   // Baut den Worker (einmalig). Gibt true zurück, wenn er nutzbar ist.
@@ -402,7 +523,9 @@
       var url = global.URL.createObjectURL(blob);
       worker = new global.Worker(url, { type: "module" });
       worker.onmessage = onWorkerMessage;
-      worker.onerror = function () { failWorker(makeError("EmbeddingError", "Worker-Fehler")); };
+      var mine = worker;
+      worker.onerror = function () { if (worker === mine) workerBroke("Worker-Fehler"); };
+      worker.onmessageerror = function () { if (worker === mine) workerBroke("Worker-Nachricht nicht lesbar"); };
       return true;
     } catch (_e) {
       workerFailed = true;
@@ -414,13 +537,15 @@
   function postToWorker(msg) {
     return new Promise(function (resolve, reject) {
       var id = ++workerReqId;
-      workerPending[id] = { resolve: resolve, reject: reject };
+      var limit = msg.type === "embed" ? timeoutMs * msg.texts.length : loadTimeoutMs;
+      workerPending[id] = { resolve: resolve, reject: reject, type: msg.type, limit: limit, timer: null, pings: 0, pinging: false };
       msg.id = id;
       msg.cfg = makeCfg();
       try {
         worker.postMessage(msg);
+        arm(id, limit);
       } catch (e) {
-        delete workerPending[id];
+        takeSlot(id);
         reject(e);
       }
     });
@@ -428,6 +553,22 @@
 
   // Haupt-Faden-Pipeline (Rückfall + ursprünglicher Pfad). Lädt das Modell im
   // Haupt-Faden, wenn kein Worker läuft. Idempotent.
+  // Frist für den Haupt-Faden: start(bump) liefert die Zusage; bump() setzt
+  // die Frist neu (Fortschritt beim Laden).
+  function withDeadline(ms, start) {
+    return new Promise(function (resolve, reject) {
+      var timer = null, done = false;
+      function bump() {
+        if (done) return;
+        if (timer !== null) global.clearTimeout(timer);
+        timer = global.setTimeout(function () { done = true; reject(timeoutError(ms)); }, ms);
+      }
+      function end(fn, v) { if (done) return; done = true; global.clearTimeout(timer); fn(v); }
+      bump();
+      start(bump).then(function (v) { end(resolve, v); }, function (e) { end(reject, e); });
+    });
+  }
+
   function loadMainPipe() {
     if (pipe) return Promise.resolve(pipe);
     if (mainPipePromise) return mainPipePromise;
@@ -435,13 +576,17 @@
       var transformers = await loadTransformers();
       if (modelSource === null) modelSource = await detectModelSource();
       configureModelSource(transformers.env, modelSource);
-      var p = await transformers.pipeline("feature-extraction", EMBEDDING_MODEL, {
-        progress_callback: function (data) { emitProgress(data); },
+      var p = await withDeadline(loadTimeoutMs, function (bump) {
+        return Promise.resolve(transformers.pipeline("feature-extraction", EMBEDDING_MODEL, {
+          progress_callback: function (data) { bump(); emitProgress(data); },
+        }));
       });
       pipe = p;
       return p;
     })();
-    return mainPipePromise;
+    var mine = mainPipePromise;
+    mine.catch(function () { if (mainPipePromise === mine) mainPipePromise = null; });
+    return mine;
   }
 
   // Worker zuerst (verschiebt die Rechnung aus dem Anzeige-Faden), sonst der
@@ -471,8 +616,17 @@
     mainPipePromise = null;
   }
 
+  function positive(v, before) {
+    return (typeof v === "number" && isFinite(v) && v > 0) ? v : before;
+  }
+
   function init(opts) {
     if (opts && opts.worker === false) USE_WORKER = false;
+    if (opts) {
+      timeoutMs = positive(opts.timeoutMs, timeoutMs);
+      loadTimeoutMs = positive(opts.loadTimeoutMs, loadTimeoutMs);
+      pingMs = positive(opts.pingMs, pingMs);
+    }
     if (pipePromise) return pipePromise.then(noop);
     pipePromise = (async function () {
       modelSource = await detectModelSource();
@@ -535,13 +689,24 @@
     if (isWorkerActive()) {
       try {
         var flat = await postToWorker({ type: "embed", texts: prefixed });
+        outages = 0;
         return sliceVectors(flat, prefixed.length);
       } catch (e) {
-        failWorker(e); // ab jetzt Haupt-Faden; dieser Aufruf fällt durch
+        if (e && e.code) throw e; // Ausfall: ehrlich weitergeben, kein stiller Umweg
+        failWorker(e); // Rechenfehler: ab jetzt Haupt-Faden; dieser Aufruf fällt durch
       }
     }
     await loadMainPipe();
-    var out = await pipe(prefixed, { pooling: "mean", normalize: true });
+    var out;
+    try {
+      out = await withDeadline(timeoutMs * prefixed.length, function () {
+        return Promise.resolve(pipe(prefixed, { pooling: "mean", normalize: true }));
+      });
+    } catch (e) {
+      if (e && e.code) outage(e);
+      throw e;
+    }
+    outages = 0;
     var res = new Array(prefixed.length);
     for (var j = 0; j < prefixed.length; j++) res[j] = vectorAt(out, j);
     return res;
@@ -588,8 +753,21 @@
     return new Float32Array(out.data.slice(start, end));
   }
 
+  function refuseIfBroken(ctx) {
+    if (outages >= MAX_OUTAGES) {
+      throw codedError("rechenteil_ausgefallen", ctx + ": der Rechenteil ist zweimal hintereinander ausgefallen (reload() versucht es neu).");
+    }
+  }
+
+  function wrapped(ctx, err) {
+    var e = makeError("EmbeddingError", ctx + " scheiterte: " + (err && err.message), err);
+    if (err && err.code) e.code = err.code;
+    return e;
+  }
+
   async function embedSingle(text, prefix, ctx) {
     ensureNonEmpty(text, ctx);
+    refuseIfBroken(ctx);
     await init();
     var prefixed = prefix + text;
     checkTruncate([prefixed]);
@@ -597,11 +775,7 @@
     try {
       vecs = await computeVectors([prefixed]);
     } catch (err) {
-      throw makeError(
-        "EmbeddingError",
-        ctx + " scheiterte: " + (err && err.message),
-        err,
-      );
+      throw wrapped(ctx, err);
     }
     return vecs[0];
   }
@@ -617,6 +791,7 @@
     for (var i = 0; i < texts.length; i++) {
       ensureNonEmpty(texts[i], ctx + "[" + i + "]");
     }
+    refuseIfBroken(ctx);
     await init();
     var prefixed = texts.map(function (t) { return prefix + t; });
     checkTruncate(prefixed);
@@ -624,11 +799,7 @@
     try {
       result = await computeVectors(prefixed);
     } catch (err) {
-      throw makeError(
-        "EmbeddingError",
-        ctx + " scheiterte: " + (err && err.message),
-        err,
-      );
+      throw wrapped(ctx, err);
     }
     return result;
   }
@@ -830,6 +1001,8 @@
     getModelSource: getModelSource,
     getModelRoot: getModelRoot,
     getModelFallback: getModelFallback,
+    getModelInfo: getModelInfo,
+    reload: reload,
     embedQuery: embedQuery,
     embedPassage: embedPassage,
     embedQueryBatch: embedQueryBatch,
