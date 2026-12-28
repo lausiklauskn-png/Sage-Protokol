@@ -247,7 +247,8 @@ globalThis.fetch = async (u) => {
   if (netz && String(u).startsWith(EIGEN)) return { ok: true, headers: { get: () => "application/json" }, text: async () => '{"model_type":"bert"}' };
   throw new Error("kein Netz");
 };
-aufDemGeraet = [EIGEN_DATEI];
+const alles = (root) => ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"].map((f) => root + "Xenova/multilingual-e5-small/" + f);
+aufDemGeraet = alles(EIGEN);
 E = await frisch(["stumm", "gut"]);
 await ausgang(E.embedQuery("x"));
 netz = false;
@@ -277,6 +278,31 @@ globalThis.caches = { open: () => new Promise(() => {}) };
 a = await ausgang(E.embedQuery("x"));
 ok(code(a) === "modell_nicht_auf_dem_geraet", "23 antwortet caches.open nie, bleibt nichts offen", code(a));
 globalThis.caches = heil;
+
+// ── Vor jedem Ausweichen: die eigene Kopie ─────────────────────────────────
+async function ersterStart(server, kopie, laden) {
+  globalThis.SBKIM_MODEL_ROOT = EIGEN; globalThis.location = undefined;
+  globalThis.fetch = server === "langsam" ? () => new Promise(() => {}) : async () => { throw new Error("weg"); };
+  aufDemGeraet = kopie;
+  let netzGeladen = 0;
+  globalThis.__laden = async (env) => { if (env.allowRemoteModels) netzGeladen++; else if (laden === "kaputt") throw new Error("Kopie kaputt"); };
+  rollen = []; globalThis.Worker = undefined; delete globalThis.SbkimEmbedding;
+  new Function("window", "globalThis", "console", readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8")
+    .replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE)))(globalThis, globalThis, console);
+  const M = globalThis.SbkimEmbedding;
+  const r = await ausgang(M.init({ probeTimeoutMs: 40 }));
+  globalThis.__laden = null;
+  return { r, M, netzGeladen };
+}
+for (const server of ["langsam", "weg"]) {
+  let x = await ersterStart(server, alles(EIGEN), "heil");
+  ok(!x.r.e && !x.r.offen && x.netzGeladen === 0 && x.M.getModelRoot() === EIGEN, "24 Server " + server + ", Kopie heil: nichts laden", code(x.r) + " " + x.netzGeladen);
+  x = await ersterStart(server, alles(EIGEN), "kaputt");
+  ok(!x.r.e && x.netzGeladen === 1, "25 Server " + server + ", Kopie kaputt: zählt nicht", code(x.r) + " " + x.netzGeladen);
+  x = await ersterStart(server, alles(EIGEN).slice(1), "heil");
+  ok(!x.r.e && x.netzGeladen === 1 && x.M.getModelSource() === "remote", "26 Server " + server + ", Kopie unvollständig: zählt nicht", code(x.r) + " " + x.netzGeladen);
+}
+globalThis.SBKIM_MODEL_ROOT = undefined; aufDemGeraet = [HF];
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail ? 1 : 0);

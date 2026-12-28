@@ -96,6 +96,7 @@
   // Preis: eine wirklich verdorbene geteilte Kopie bleibt liegen, jeder Start
   // dieser App geht dann wieder über den zweiten Weg.
   var MODEL_CACHE_NAME = "transformers-cache"; // = transformers.js 2.17.2 hub.js
+  var MODEL_FILES = ["config.json", "tokenizer.json", "tokenizer_config.json", "onnx/model_quantized.onnx"];
   var modelFallback = null; // null | {from, reason, droppedCacheEntries, sharedKept}
   var skipBrowserCache = false;
 
@@ -225,23 +226,8 @@
     if (skipBrowserCache) return false;
     var urls = source === "local" ? [absoluteUrl(modelRoot + file)]
       : [absoluteUrl(LOCAL_MODEL_ROOT + file), "https://huggingface.co/" + EMBEDDING_MODEL + "/resolve/main/onnx/model_quantized.onnx"];
-    var eigen = configuredModelRoot();
-    try {
-      if (!global.caches || typeof global.caches.open !== "function") return false;
-      // Auch der Zwischenspeicher darf nicht offen bleiben.
-      var stored = await withDeadline(probeTimeoutMs, async function () {
-        var cache = await global.caches.open(MODEL_CACHE_NAME);
-        return (await cache.keys()).map(function (k) { return (k && k.url) || String(k); });
-      });
-      if (urls.some(function (u) { return stored.indexOf(u) !== -1; })) return true;
-      // Ohne Netz antwortet der eigene Server nicht, seine Kopie liegt aber hier.
-      if (source === "remote" && eigen && stored.indexOf(absoluteUrl(eigen + file)) !== -1) {
-        modelSource = "local";
-        modelRoot = eigen;
-        return true;
-      }
-      return false;
-    } catch (_e) { return false; }
+    var stored = await storedUrls();
+    return urls.some(function (u) { return stored.indexOf(u) !== -1; });
   }
 
   function isReady() {
@@ -378,6 +364,28 @@
       .catch(function () { return false; });
   }
 
+  // Adressen im Zwischenspeicher; bei Fehler oder Fristablauf leer.
+  async function storedUrls() {
+    try {
+      if (!global.caches || typeof global.caches.open !== "function") return [];
+      return await withDeadline(probeTimeoutMs, async function () {
+        var cache = await global.caches.open(MODEL_CACHE_NAME);
+        return (await cache.keys()).map(function (k) { return (k && k.url) || String(k); });
+      });
+    } catch (_e) { return []; }
+  }
+
+  // Liegt von dieser Wurzel ALLES da, was zum Laden gebraucht wird? Eine
+  // übergangene (kaputte) Kopie zählt nicht.
+  async function completeCopy(root) {
+    if (skipBrowserCache) return false;
+    var stored = await storedUrls();
+    if (!stored.length) return false;
+    return MODEL_FILES.every(function (f) {
+      return stored.indexOf(absoluteUrl(root + EMBEDDING_MODEL + "/" + f)) !== -1;
+    });
+  }
+
   async function detectModelSource() {
     modelRoot = LOCAL_MODEL_ROOT;
     if (!global || typeof global.fetch !== "function") return "remote";
@@ -385,7 +393,9 @@
     if (eigen) roots.push(eigen);
     if (roots.indexOf(LOCAL_MODEL_ROOT) === -1) roots.push(LOCAL_MODEL_ROOT);
     for (var i = 0; i < roots.length; i++) {
-      if (await probeInTime(roots[i])) { modelRoot = roots[i]; return "local"; }
+      // Antwortet der Server nicht (rechtzeitig), geht die eigene Kopie vor:
+      // vor jedem Ausweichen im Zwischenspeicher nachsehen.
+      if (await probeInTime(roots[i]) || await completeCopy(roots[i])) { modelRoot = roots[i]; return "local"; }
     }
     return "remote";
   }

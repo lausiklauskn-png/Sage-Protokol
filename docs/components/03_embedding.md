@@ -29,12 +29,8 @@ Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
   zweimal in Folge → abgelehnt bis `init()` oder `reload()`. Herunterladen erlaubt nur `reload()`.
 - **`isReady()`** heißt „rechnet“; nach einem Ausfall `false`.
 
-**Bekannte Grenzen** (Stand `75948e7`, sha256 `49457b41ed6df44ac926c0c3dbac74c2a2bdb03444d0c7a98921f6546f4dcc18`):
-
-1. Nach einem Ausfall ohne Netz meldet das Modul „nicht auf dem Gerät“, obwohl die Kopie vom `SBKIM_MODEL_ROOT` da ist.
-2. War die Kopie unter `/models/` kaputt (Rückfall), lädt ein späterer Ausfall ungefragt neu: die kaputte Kopie zählt als „da“.
-3. Antwortet `caches.open` nach einem Ausfall nie, bleibt der Aufruf offen.
-4. Hält der eigene Server die Anfrage über 30 s, scheitert das erste Laden, statt auszuweichen.
+**Eigene Kopie geht vor:** antwortet ein eigener Server nicht (rechtzeitig), nimmt das Modul eine vollständige
+Kopie seiner Adresse aus dem Zwischenspeicher, bevor es ausweicht. Eine kaputte oder unvollständige zählt nicht.
 
 ---
 
