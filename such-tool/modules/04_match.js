@@ -1833,6 +1833,9 @@
       if (typeof n !== "string" || !n.trim()) return;
       var ganz = n.normalize("NFC").trim();
       nimm(ganz);
+      // Angaben mit Ziffern (IBAN, Kundennummer) bleiben ganz, sonst würden
+      // Wörter wie „Kundennummer" überall verdeckt.
+      if (/\d/.test(ganz)) return;
       ganz.split(/[\s,;]+/).forEach(function (w) {
         if (w.length >= 3 && MASKE_FUELLWOERTER.indexOf(w.toLowerCase()) === -1) nimm(w);
       });
