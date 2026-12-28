@@ -16,7 +16,7 @@ const FAELLE = [
   { was: "queryLocal ungesperrt", datei: M04, trifft: "queryLocal (auch eingehende Fragen) lädt nichts",
     alt: "    await modellOhneDownload(embedding, \"queryLocal\");\n", neu: "" },
   { was: "Ja lädt nichts", datei: M03, trifft: "zwei Aufrufe: eine Frage",
-    alt: "      deviceRun = false; // das Ja erlaubt den Download\n", neu: "      deviceRun = true;\n" },
+    alt: "        mayLoad = true;\n        deviceRun = false;\n", neu: "        deviceRun = true;\n" },
   { was: "zweimal gefragt", datei: M03, trifft: "zwei Aufrufe: eine Frage",
     alt: "    if (asking) return asking;\n", neu: "" },
   { was: "Multi still leer", datei: M04, trifft: "queryLocalMulti: klarer Fehler",
@@ -33,7 +33,7 @@ const FAELLE = [
   { was: "die Prüfung sperrt dauerhaft", datei: M03, trifft: "sperrt ein späteres init() nicht",
     alt: "then(function (there) { deviceRun = false; return there; });", neu: "then(function (there) { return there; });" },
   { was: "init() erbt den Geräte-Lauf", datei: M03, trifft: "während der Geräte-Prüfung",
-    alt: "if ((lifted || deviceRun) && !onlyDevice", neu: "if (lifted && !onlyDevice" },
+    alt: "if (deviceRun && !onlyDevice && pipePromise", neu: "if (false && pipePromise" },
 ];
 
 const kopie = mkdtempSync(join(tmpdir(), "sage-mja-"));

@@ -264,6 +264,9 @@ Bietet (öffentlich):
   getStore(storeName: string)            → StoreHandle           // sync; wirft UnknownStoreError
   get(storeName, key: string)            → Promise<any | undefined>
   put(storeName, key: string, value)     → Promise<void>
+  update(storeName, key: string, fn)     → Promise<any | undefined>  // (2026-12-28) lesen und schreiben in EINER Transaktion, auch
+                                                                  // gegen andere Fenster: fn(alt) ist synchron und liefert den neuen
+                                                                  // Wert (undefined = nichts schreiben); Ergebnis: der gespeicherte Wert
   del(storeName, key: string)            → Promise<void>
   all(storeName)                         → Promise<Array<{key: string, value: any}>>
   clear(storeName)                       → Promise<void>
@@ -292,6 +295,21 @@ Bietet (öffentlich):
         geteilten Topf `sbkim` gelandete Identität in die eigene Schublade
         `sbkim_<suffix>` holen (Kollision auflösen + Identität behalten).
         Aufrufer: Modul 23 repairAndReconnect / ensureIdentity.
+
+  Öffnen-Wettlauf (2026-12-28, ADDITIV; DB_VERSION unberührt):
+    - Hebt ensureStore gerade die Version, warten init/get/put/update/del/all/
+      clear auf die neue Verbindung. Vorher öffneten sie mit der alten Nummer
+      und scheiterten („Re-Open mit Version … scheiterte").
+    - Ist ein anderes Fenster schneller (VersionError, gleiche Nummer ohne
+      onupgradeneeded, geschlossene Verbindung), setzt Modul 01 neu an,
+      höchstens 20-mal mit kurzer Zufallspause. ensureStore löst erst auf, wenn
+      der Store wirklich da ist.
+    - „blocked" gilt erst nach 5 s als Fehler.
+    - Ein gescheitertes init() bleibt nicht stehen: der nächste Aufruf versucht
+      es neu. init() ohne dbSuffix behält den zuletzt gesetzten DB-Namen.
+    - Eine beim Nachsehen entstandene leere DB (Version 1) wird nicht mehr
+      gelöscht, sondern ausgebaut: ein anderes Fenster kann sie schon benutzen.
+    - migrateIdentityFrom prüft und schreibt je Eintrag in einer Transaktion.
 
   ensureStore-Garantien (Bau 01.Y, § 9.5 Option A):
     - Idempotent: existierender Store → no-op-Promise (resolve undefined),
@@ -464,7 +482,7 @@ Events:
 
 Selbstcheck:
   Beim Skript-Laden (synchron, nicht in init):
-    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/del/all/clear/ensureStore");
+    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/update/del/all/clear/ensureStore/migrateIdentityFrom");
 
 Fehlerverhalten:
   - init({dbSuffix}) mit ungültigem Suffix     → InvalidDbSuffixError (SYNCHRON, vor Promise-Aufbau)
@@ -498,6 +516,9 @@ Bietet (öffentlich):
                                                                     // Vertrag aus Spec-Sitzung 02 2026-05-14). Multi-Identität:
                                                                     // Spec-Sitzung Multi-Identität (Brief 04 der V1-Sammelspec-
                                                                     // Kaskade, 2026-05-19). Siehe § 9 Identitäts-Map.
+                                                                    // (2026-12-28) Gleichzeitige Aufrufe je Slot teilen sich eine
+                                                                    // Zusage; zwischen Fenstern gilt der zuerst gespeicherte
+                                                                    // Schlüssel (SbkimStorage.update). Nie zwei Schlüssel je Slot.
   getNodeId()                         → Promise<string>          // base64url(sha256(rawPub)), ohne Padding;
                                                                     // bezieht sich auf die AKTIVE Identität (sbkim_meta["active-identity"]).
   getPublicKeyJwk()                   → Promise<JsonWebKey>      // OKP / Ed25519; aktive Identität.
@@ -509,6 +530,12 @@ Bietet (öffentlich):
   getOwnSpore(key?: string)           → Promise<SporeJson | null>
                                                                     // Default-Parameter key=getActiveIdentityKey(). Liefert Spore
                                                                     // der angegebenen Identität (null wenn Slot fehlt).
+                                                                    // (2026-12-28) Trägt die Spore einen ANDEREN Schlüssel als den
+                                                                    // gespeicherten (Folge des früheren Wettlaufs), wird sie mit dem
+                                                                    // gespeicherten neu unterschrieben: id, publicKey, createdAt,
+                                                                    // signature neu, alles andere bleibt. Schlüssel werden dabei nie
+                                                                    // angelegt oder geändert. Passt beides, fehlt der Schlüssel oder
+                                                                    // die Schlüsselangabe: kein Schreiben.
   verifyForeignSpore(spore)           → Promise<{ valid: boolean, reason?: string }>
                                                                     // ⚠ liefert IMMER ein Objekt, nie `false` — Aufrufer lesen
                                                                     // `.valid === true` (Befund 2026-10-14: Modul 23 las `!== false`
@@ -827,7 +854,14 @@ Bietet (öffentlich):
                                           // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
   ladeVomGeraet()                         → Promise<boolean>  // (2026-12-28) lädt höchstens vom Gerät; merkt sich nichts
-  ladeMitJa(frage?)                       → Promise<boolean>  // wie oben, sonst confirm() mit Größe; ohne Ja false
+  ladeMitJa(frage?)                       → Promise<boolean>  // wie oben, sonst confirm() mit Größe; ohne Ja false.
+                                          // Fragt auch nach init({nurVomGeraet:true}) (geändert 2026-12-28, vorher
+                                          // false ohne Frage): das Ja hebt die Sperre für DIESES Laden auf, danach
+                                          // gilt sie wieder. Gilt auch nach einem Ausfall.
+                                          // Bestätigtes Laden = Ja in ladeMitJa(), init({nurVomGeraet:false}) oder
+                                          // reload() ohne Sperre. Es wird von init({nurVomGeraet:true}) nicht
+                                          // verworfen (geändert 2026-12-28); alle Aufrufe währenddessen warten mit.
+                                          // Ein Laden aus init() ohne Angabe gilt als unbestätigt und wird verworfen.
                                           // queryLocal (Modul 04) wirft ohne Modell "modell_nicht_auf_dem_geraet".
   init({ nurVomGeraet: true })            → Promise<void>  // (2026-12-28) lädt nur eine vollständige Kopie vom
                                           // Gerät (eigene Wurzel, "/models/", HuggingFace-Eintrag im Speicher,
@@ -5876,6 +5910,9 @@ Reine Doku, keine Änderung an Modul 23 oder 04. Beschreibt, wie die Pro-Apps he
   (behoben in Pro-Umbau 13, `Float32Array.from(roh)` in `netzKorpusBauen`); Private Brain Pro und V3 antworteten nie (Vektor als
   Liste, dazu Einträge ohne Vektor; behoben in Privat-Brain-Pro #119, Privat-Brain-Pro-V3 #32). Regel: nur Einträge mit Vektor,
   jeder Vektor als `Float32Array`.
+- **Kommt das Sprachmodell erst später** (2026-12-28), baut Modul 23 den Korpus vor der nächsten Antwort nach (`ensureAnswerCorpus`
+  läuft vor jeder Antwort, lädt nie herunter). Hat die App bis dahin selbst einen Korpus angemeldet
+  (`match._meta.localCorpusRegistered === true`), bleibt ihrer. Wer `match` umhüllt, reicht `_meta` durch.
 - **Ein Korpus, der sich ändern soll, wird erst NACH `enableAnswering` gesetzt.** `enableAnswering` ruft einmal
   `ensureAnswerCorpus()` und legt dabei das **Ergebnis** von `prepareCorpus()` als feste Liste in Modul 04 ab. Wer neue Dokumente
   ohne Aus/An mitgefunden haben will, ruft danach selbst `SbkimMatch.setLocalCorpus(…)` mit dem aktuellen Stand (Workflow PDF Pro

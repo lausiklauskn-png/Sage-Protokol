@@ -201,6 +201,8 @@ Der Workflow-PDF-Kern speichert blockweise, mit einer Signatur je Dokument (`ass
 - Von selbst (eingehende Frage, Netz-Fenster, Hintergrund): nur `ladeVomGeraet()`. Liegt nichts da: ohne Bedeutung
   weiter und eine Zeile sagen.
 - Auf einen Knopf, der die Bedeutung braucht: `ladeMitJa()` (fragt mit Größe; eine eigene Frage der App ist möglich).
+  Das gilt auch nach `init({nurVomGeraet:true})`: das Ja gilt für dieses Laden, danach gilt die Sperre wieder.
+- Ein bestätigtes Laden wird nicht verworfen; was währenddessen „nur vom Gerät“ einstellt, wartet mit.
 - `init()` ruft eine App nur nach ihrem eigenen Ja.
 - Probe: `tests/smoke_modell_nur_mit_ja.mjs` schneidet bei leerem Gerät jeden Abruf mit.
 

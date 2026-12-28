@@ -206,7 +206,7 @@ Beim **Skript-Laden** (synchron, direkt nach Modul-Import, vor dem
 ersten `init()`-Aufruf) emittiert das Modul:
 
 ```
-console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/del/all/clear/ensureStore");
+console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/update/del/all/clear/ensureStore/migrateIdentityFrom");
 ```
 
 Sinn: Klaus öffnet beim Andocken in einer Endknoten-PWA die DevTools-

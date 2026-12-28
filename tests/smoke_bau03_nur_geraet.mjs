@@ -108,6 +108,9 @@ E = setup([]);
 await versuch(E.init(nur));
 e = await versuch(E.init({ nurVomGeraet: false }));
 ok(e === null && fetches.length > 0, "nurVomGeraet:false hebt die Sperre auf", e && e.message);
+fetches = [];
+e = await versuch(E.reload());
+ok(e === null && fetches.length > 0, "nurVomGeraet:false gilt auch danach noch", e && e.message);
 
 // Worker: bekommt dieselben Angaben mit.
 const posted = [];
