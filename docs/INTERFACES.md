@@ -826,6 +826,18 @@ Bietet (öffentlich):
                                           // 20000, mindestens 40000 je Aufruf, Laden 600000, Quellen-Probe 30000
                                           // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
+  init({ nurVomGeraet: true })            → Promise<void>  // (2026-12-28) lädt nur eine vollständige Kopie vom
+                                          // Gerät (eigene Wurzel, "/models/", HuggingFace-Eintrag im Speicher,
+                                          // mit der App ausgelieferte Dateien). Keine Anfrage ins Netz; nur in der
+                                          // App-Hülle (file:, capacitor:, localhost) wird die mitgelieferte
+                                          // config.json angesehen (fehlt sie oder kommt HTML: zählt nicht).
+                                          // Kein Download, nichts wird gelöscht. Ein im Haupt-Faden schon
+                                          // laufender Download lässt sich nicht mehr abbrechen. Startet eine Kopie nicht, kommt
+                                          // die nächste dran, sonst ModelLoadError; liegt keine da:
+                                          // "modell_nicht_auf_dem_geraet". Gilt bis nurVomGeraet:false, auch für
+                                          // reload(). NICHT abgedeckt: die Bibliothek transformers.js und ihre
+                                          // WASM-Dateien kommen weiter vom CDN, wenn Browser oder Service-Worker
+                                          // sie nicht vorhalten.
   getModelInfo()                          → { id, revision|null, requestedRevision, dim, dtype, file, checksum|null,
                                               source, root, runsIn, pooling, normalized, maxTokens, … }
                                           // Fehler.code: "zeitueberschreitung" | "rechenteil_ausgefallen" | "modell_nicht_auf_dem_geraet".
