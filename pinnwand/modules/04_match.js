@@ -940,6 +940,17 @@
       );
     }
 
+    // Kein Modell ohne Ja: liegt es nicht hier, wird hier nichts geladen — auch
+    // nicht über den Korpus-Provider. Die App fragt (ladeMitJa) oder ruft init().
+    if (typeof embedding.ladeVomGeraet === "function" && !(await embedding.ladeVomGeraet())) {
+      var missing = makeError(
+        "EmbeddingFailedError",
+        "queryLocal: Das Sprachmodell liegt nicht auf dem Gerät. Ohne Ja wird nichts heruntergeladen.",
+      );
+      missing.code = "modell_nicht_auf_dem_geraet";
+      throw missing;
+    }
+
     // 2. Korpus ermitteln (options.corpus hat Vorrang, dann Provider).
     var opts = options || {};
     var corpus;

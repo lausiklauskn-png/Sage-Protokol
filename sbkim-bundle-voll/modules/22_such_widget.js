@@ -2985,6 +2985,22 @@
         reason: "Modul 04 (Match) nicht geladen — Suche nicht verfügbar." });
     }
 
+    // Erst klären, ob das Sprachmodell da ist oder geladen werden darf.
+    var emb = global.SbkimEmbedding;
+    if (needsMatch && emb && typeof emb.ladeMitJa === "function") {
+      return emb.ladeMitJa().then(function (ja) {
+        if (ja) return runAreas();
+        lastSearchMode = "leer";
+        return { mode: "leer", treffer: [], webLink: areas.internet.enabled ? { query: query, url: webSearchUrl(query) } : null,
+          reason: "Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen." };
+      }).catch(function (err) {
+        lastSearchMode = "fehler";
+        return { mode: "fehler", treffer: [], webLink: null, reason: (err && err.message) || String(err) };
+      });
+    }
+    return runAreas();
+
+    function runAreas() {
     var tasks = [];
     if (areas.app.enabled) tasks.push(areaCandidates("app", query));
     if (areas.knoten.enabled) tasks.push(areaCandidates("knoten", query, onLive));
@@ -3054,6 +3070,7 @@
       lastSearchMode = "fehler";
       return { mode: "fehler", treffer: [], webLink: null, reason: (err && err.message) || String(err) };
     });
+    }
   }
 
   function runAndRender() {

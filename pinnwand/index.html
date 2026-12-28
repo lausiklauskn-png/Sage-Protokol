@@ -419,7 +419,7 @@
     </div>
     <div class="sort-ctl">
       <button id="semantic" class="ghost">🧠 Antworten nach Bedeutung sortieren</button>
-      <span class="status" id="semstatus">aus — sortiert nach Ankunft (Bedeutungs-Rangfolge lädt Modell ~30&nbsp;MB beim Einschalten)</span>
+      <span class="status" id="semstatus">aus — sortiert nach Ankunft (Bedeutungs-Rangfolge lädt Modell ~135&nbsp;MB beim Einschalten)</span>
     </div>
     <div class="sort-ctl judge-ctl">
       <select id="judgeprov" aria-label="KI-Richter: Anbieter wählen">
@@ -1402,11 +1402,15 @@ async function resort(view) {
 
 async function enableSemantic() {
   const st = $('semstatus');
-  st.className = 'status'; st.textContent = 'Modell lädt… (einmalig ~30 MB, dann im Cache)';
+  st.className = 'status'; st.textContent = 'Modell lädt… (einmalig ~135 MB, dann im Cache)';
   $('semantic').disabled = true;
   try {
     if (!EMB() || typeof EMB().init !== 'function') throw new Error('Modul 03 nicht geladen');
-    await EMB().init();
+    if (typeof EMB().ladeMitJa === 'function') {
+      if (!(await EMB().ladeMitJa())) throw new Error('ohne Ja wird nichts heruntergeladen');
+    } else {
+      await EMB().init();
+    }
     semanticOn = true;
     st.className = 'status on'; st.textContent = 'an — Bedeutungs-Rangfolge (Zahl = Nähe zur Frage, kein Verwandt-Urteil — das liefert der ⚖️ KI-Richter)';
     $('semantic').textContent = '🧠 Bedeutungs-Sortierung aus';
@@ -2479,7 +2483,7 @@ window.__pw = {
     <p>Normalerweise stehen Antworten so da, wie sie eintreffen. Auf Knopfdruck sortiert die
       App sie danach, wie gut sie <i>zur Frage passen</i> &mdash; nicht nach Stichw&ouml;rtern,
       sondern nach Sinn. Daf&uuml;r l&auml;dt sie <b>einmalig</b> ein kleines Sprach-Modell
-      (~30&nbsp;MB) und rechnet danach <b>auf deinem Ger&auml;t</b>. Nur auf Knopfdruck &mdash;
+      (~135&nbsp;MB) und rechnet danach <b>auf deinem Ger&auml;t</b>. Nur auf Knopfdruck &mdash;
       von allein nie.</p>
     <p><b>Ehrlich dazu:</b> das ist eine <b>Rangfolge</b>, kein Urteil &mdash;
       &#8222;passt eher&#8220;, nicht &#8222;ist richtig&#8220;. Wer ein echtes Urteil will
@@ -2491,7 +2495,7 @@ window.__pw = {
 
     <details>
       <summary>Technische Einzelheiten (f&uuml;r Interessierte)</summary>
-      <div class="idlg-tech"><b>Ehrlich:</b> Beweist, dass <i>Frage→Antwort</i> über das geborgte Brett läuft (NIP-01-Reply via <code>e</code>-Tag). Immer noch <b>öffentlich</b> (jeder Relay-Leser sieht Fragen + Antworten), <b>keine garantierte Haltbarkeit</b>, <b>kein Spam-Schutz</b>. <b>Bedeutungs-Sortierung</b> (Knopf oben) ist <b>optional</b>: erst auf bewusste Nutzer-Aktion lädt das Embedding-Modell (Modul 03, <code>Xenova/multilingual-e5-small</code>) — das ist der <i>einzige</i> Teil, der ein CDN/Internet nutzt (einmalig ~30&nbsp;MB, dann im Browser-Cache); es sortiert nach Nähe zur Frage und filtert nichts weg, fail-soft. Der Score ist ein <b>zentrierter (whitened) Cosinus</b>: der gemeinsame Mittelwert-Vektor wird abgezogen, damit der <i>Inhalt</i> entscheidet und nicht die Hülle (gleiche Sprache/Stil) — Hintergrund: Anisotropie-Befund, <code>docs/LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md</code>. Hier mit lokal wachsendem Referenz-Schwerpunkt (die netzweite Konstante liefert erst Bau „Modul&nbsp;04 Whitening"). <b>Ehrlich:</b> dieser Cosinus ist eine <b>Rangfolge</b> (was näher dran ist, steht oben) — <i>kein</i> Verwandt-/Unverwandt-Urteil; die Messreihe (LEHRE-Doc) zeigt, dass der gratis Cosinus verwandt von unverwandt nicht zuverlässig trennt. Das echte Urteil liefert der <b>KI-Richter</b> (⚖️), eine zweite, <b>optionale</b> Stufe: er versteht <i>Absicht/Verneinung</i> („alkoholfrei = KEIN Alkohol"), was der Vektor nicht kann. Drei Stufen, keine erzwingt Bezahlung: <b>(1)</b> gratis &amp; überall — lokales Embedding; <b>(2)</b> gratis, gerät-hungrig — KI im Browser (WebLLM, Modell-Wahl Trabant→Mercedes; lädt Bibliothek + Modell einmalig aus dem Netz, dann im Cache; langsamer + nicht ganz so stark wie die Cloud); <b>(3)</b> bezahlt &amp; am stärksten — Cloud mit eigenem Schlüssel. Der Schlüssel wird <b>nur mit Häkchen „auf diesem Gerät merken"</b> lokal gespeichert (<code>localStorage</code>, im Klartext, nur auf diesem Gerät — kein Server, kein Tracker); Häkchen weg = sofort gelöscht. Krypto bleibt lokal vendoriert.</div>
+      <div class="idlg-tech"><b>Ehrlich:</b> Beweist, dass <i>Frage→Antwort</i> über das geborgte Brett läuft (NIP-01-Reply via <code>e</code>-Tag). Immer noch <b>öffentlich</b> (jeder Relay-Leser sieht Fragen + Antworten), <b>keine garantierte Haltbarkeit</b>, <b>kein Spam-Schutz</b>. <b>Bedeutungs-Sortierung</b> (Knopf oben) ist <b>optional</b>: erst auf bewusste Nutzer-Aktion lädt das Embedding-Modell (Modul 03, <code>Xenova/multilingual-e5-small</code>) — das ist der <i>einzige</i> Teil, der ein CDN/Internet nutzt (einmalig ~135&nbsp;MB, dann im Browser-Cache); es sortiert nach Nähe zur Frage und filtert nichts weg, fail-soft. Der Score ist ein <b>zentrierter (whitened) Cosinus</b>: der gemeinsame Mittelwert-Vektor wird abgezogen, damit der <i>Inhalt</i> entscheidet und nicht die Hülle (gleiche Sprache/Stil) — Hintergrund: Anisotropie-Befund, <code>docs/LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md</code>. Hier mit lokal wachsendem Referenz-Schwerpunkt (die netzweite Konstante liefert erst Bau „Modul&nbsp;04 Whitening"). <b>Ehrlich:</b> dieser Cosinus ist eine <b>Rangfolge</b> (was näher dran ist, steht oben) — <i>kein</i> Verwandt-/Unverwandt-Urteil; die Messreihe (LEHRE-Doc) zeigt, dass der gratis Cosinus verwandt von unverwandt nicht zuverlässig trennt. Das echte Urteil liefert der <b>KI-Richter</b> (⚖️), eine zweite, <b>optionale</b> Stufe: er versteht <i>Absicht/Verneinung</i> („alkoholfrei = KEIN Alkohol"), was der Vektor nicht kann. Drei Stufen, keine erzwingt Bezahlung: <b>(1)</b> gratis &amp; überall — lokales Embedding; <b>(2)</b> gratis, gerät-hungrig — KI im Browser (WebLLM, Modell-Wahl Trabant→Mercedes; lädt Bibliothek + Modell einmalig aus dem Netz, dann im Cache; langsamer + nicht ganz so stark wie die Cloud); <b>(3)</b> bezahlt &amp; am stärksten — Cloud mit eigenem Schlüssel. Der Schlüssel wird <b>nur mit Häkchen „auf diesem Gerät merken"</b> lokal gespeichert (<code>localStorage</code>, im Klartext, nur auf diesem Gerät — kein Server, kein Tracker); Häkchen weg = sofort gelöscht. Krypto bleibt lokal vendoriert.</div>
     </details>
     <button type="button" class="idlg-close" id="infdlg-c">Schlie&szlig;en</button>
   </div></dialog>

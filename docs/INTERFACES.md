@@ -826,6 +826,9 @@ Bietet (öffentlich):
                                           // 20000, mindestens 40000 je Aufruf, Laden 600000, Quellen-Probe 30000
                                           // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
+  ladeVomGeraet()                         → Promise<boolean>  // (2026-12-28) lädt höchstens vom Gerät; merkt sich nichts
+  ladeMitJa(frage?)                       → Promise<boolean>  // wie oben, sonst confirm() mit Größe; ohne Ja false
+                                          // queryLocal (Modul 04) wirft ohne Modell "modell_nicht_auf_dem_geraet".
   init({ nurVomGeraet: true })            → Promise<void>  // (2026-12-28) lädt nur eine vollständige Kopie vom
                                           // Gerät (eigene Wurzel, "/models/", HuggingFace-Eintrag im Speicher,
                                           // mit der App ausgelieferte Dateien). Keine Anfrage ins Netz; nur in der
