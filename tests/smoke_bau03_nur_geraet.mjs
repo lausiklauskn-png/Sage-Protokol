@@ -30,7 +30,8 @@ const FAKE_URL = "data:text/javascript," + encodeURIComponent(FAKE);
 const fakeMod = await import(FAKE_URL);
 
 let store, fetches;
-function setup(urls, failFn = () => false) {
+let nr = 0;
+function setup(urls, failFn = () => false, vorweg = "") {
   for (const k of Object.keys(fakeMod.env)) delete fakeMod.env[k];
   globalThis.__fx = { calls: [], fail: failFn };
   store = new Set(urls);
@@ -44,7 +45,7 @@ function setup(urls, failFn = () => false) {
     return { ok: true, headers: { get: () => "application/json" }, text: async () => "{}" };
   };
   let src = readFileSync(resolve(repoRoot, "src/modules/03_embedding.js"), "utf8");
-  src = src.replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE_URL));
+  src = src.replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(vorweg ? "data:text/javascript," + encodeURIComponent(vorweg + FAKE + "//" + ++nr) : FAKE_URL));
   delete globalThis.SbkimEmbedding;
   new Function("window", "console", src)(globalThis, { info() {}, warn() {}, log() {} });
   return globalThis.SbkimEmbedding;
@@ -119,6 +120,70 @@ globalThis.Worker = class {
 E = setup(HF);
 await versuch(E.init(nur));
 ok(posted[0] && posted[0].cfg.defaultRoot === "/models/__nur-vom-geraet__/" && posted[0].cfg.skipCache === false && posted[0].cfg.source === "remote", "Worker: gleiche Angaben", JSON.stringify(posted[0] && posted[0].cfg));
+
+const frist = (p) => Promise.race([p, new Promise((r) => setTimeout(() => r("hängt"), 2000))]);
+const code = (x) => (x && x.code) || x;
+const antwort = (ok_, typ, koerper) => async (u) => { fetches.push(String(u)); return { ok: ok_, headers: { get: () => typ }, text: async () => koerper }; };
+
+// In der App-Hülle zählt nur, was wirklich mitgeliefert ist.
+delete globalThis.Worker;
+globalThis.location = { href: "https://localhost/" };
+delete globalThis.SBKIM_MODEL_ROOT;
+for (const [was, f] of [["404", antwort(false, "text/plain", "")], ["index.html", antwort(true, "text/html", "<!doctype html>")]]) {
+  E = setup([]);
+  globalThis.fetch = f;
+  e = await versuch(E.init(nur));
+  ok(e && e.code === "modell_nicht_auf_dem_geraet" && __fx.calls.length === 0, "Hülle ohne Modell (" + was + ") → Code, kein Ladeversuch", JSON.stringify([code(e), __fx.calls.length]));
+}
+E = setup([]);
+e = await versuch(E.init(nur));
+ok(e === null && E.getModelSource() === "local" && __fx.calls.length === 1, "Hülle mit Modell lädt", JSON.stringify([e && e.message, __fx.calls]));
+globalThis.location = { href: "https://example.github.io/app/" };
+globalThis.SBKIM_MODEL_ROOT = ROOT;
+
+// Die Bibliothek lädt noch, dann kommt nurVomGeraet.
+let frei;
+globalThis.__lib = new Promise((r) => { frei = r; });
+E = setup([], () => false, "await globalThis.__lib;");
+globalThis.fetch = antwort(false, "text/plain", "");
+const a1 = versuch(E.init());
+await new Promise((r) => setTimeout(r, 20));
+const a2 = versuch(E.init(nur));
+frei();
+const [r1, r2] = await Promise.all([frist(a1), frist(a2)]);
+await new Promise((r) => setTimeout(r, 20));
+ok(__fx.calls.length === 0, "verworfenes Laden holt nach der Bibliothek nichts mehr", JSON.stringify(__fx.calls));
+ok(r1 !== "hängt" && code(r2) === "modell_nicht_auf_dem_geraet", "beide Aufrufe enden, der neue mit dem Code", JSON.stringify([code(r1), code(r2)]));
+
+// Gestellter Worker.
+let antworten;
+globalThis.Worker = class {
+  postMessage(m) { queueMicrotask(() => antworten(this, m)); }
+  terminate() {}
+};
+const bereit = (w, m) => w.onmessage({ data: { type: "ready", id: m.id } });
+let ladungen = 0;
+antworten = (w, m) => { if (++ladungen > 1) bereit(w, m); };
+E = setup(HF);
+const b1 = versuch(E.init());
+await new Promise((r) => setTimeout(r, 20));
+const b2 = versuch(E.init(nur));
+const [s1, s2] = await Promise.all([frist(b1), frist(b2)]);
+ok(s1 === null && s2 === null, "Worker lädt, dann nurVomGeraet: nichts hängt", JSON.stringify([code(s1), code(s2)]));
+
+antworten = bereit;
+E = setup([]);
+const c1 = versuch(E.init(nur));
+const c2 = versuch(E.init({ nurVomGeraet: false }));
+const [t1, t2] = await Promise.all([frist(c1), frist(c2)]);
+ok(code(t1) === "modell_nicht_auf_dem_geraet" && t2 === null, "nurVomGeraet:false bekommt nicht den alten Fehler", JSON.stringify([code(t1), code(t2)]));
+
+antworten = (w, m) => m.type === "init" ? bereit(w, m) : w.onmessage({ data: { type: "error", id: m.id, error: "Rechenfehler" } });
+E = setup(HF);
+await versuch(E.init(nur));
+store.clear();
+const v = await frist(versuch(E.embedQuery("x")));
+ok(v && v !== "hängt" && __fx.calls.length === 0 && fetches.length === 0, "Rechenfehler, Kopie weg: Haupt-Faden lädt nichts", JSON.stringify([v && v.message, __fx.calls, fetches]));
 
 console.log("\n" + pass + " grün, " + fail + " rot");
 process.exit(fail ? 1 : 0);

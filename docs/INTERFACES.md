@@ -828,8 +828,11 @@ Bietet (öffentlich):
   reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
   init({ nurVomGeraet: true })            → Promise<void>  // (2026-12-28) lädt nur eine vollständige Kopie vom
                                           // Gerät (eigene Wurzel, "/models/", HuggingFace-Eintrag im Speicher,
-                                          // mit der App ausgelieferte Dateien). Keine Probe, keine config.json,
-                                          // kein Download, nichts wird gelöscht. Startet eine Kopie nicht, kommt
+                                          // mit der App ausgelieferte Dateien). Keine Anfrage ins Netz; nur in der
+                                          // App-Hülle (file:, capacitor:, localhost) wird die mitgelieferte
+                                          // config.json angesehen (fehlt sie oder kommt HTML: zählt nicht).
+                                          // Kein Download, nichts wird gelöscht. Ein im Haupt-Faden schon
+                                          // laufender Download lässt sich nicht mehr abbrechen. Startet eine Kopie nicht, kommt
                                           // die nächste dran, sonst ModelLoadError; liegt keine da:
                                           // "modell_nicht_auf_dem_geraet". Gilt bis nurVomGeraet:false, auch für
                                           // reload(). NICHT abgedeckt: die Bibliothek transformers.js und ihre

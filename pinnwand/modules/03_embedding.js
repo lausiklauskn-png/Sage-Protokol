@@ -428,11 +428,13 @@
       return MODEL_FILES.every(function (name) { return stored.indexOf(base + name) !== -1; });
     }
     var out = [], shipped = [];
-    roots.forEach(function (root) {
-      var base = absoluteUrl(root + EMBEDDING_MODEL + "/");
-      if (complete(base)) out.push({ source: "local", root: root });
-      else if (SHIPPED.test(base)) shipped.push({ source: "local", root: root });
-    });
+    for (var i = 0; i < roots.length; i++) {
+      var base = absoluteUrl(roots[i] + EMBEDDING_MODEL + "/");
+      if (complete(base)) out.push({ source: "local", root: roots[i] });
+      // In der Hülle zählt nur, was wirklich mitgeliefert ist: config.json ansehen
+      // (bleibt auf dem Gerät), eine HTML-Seite statt der Datei zählt nicht.
+      else if (SHIPPED.test(base) && await probeInTime(roots[i])) shipped.push({ source: "local", root: roots[i] });
+    }
     if (complete(HF_FILES)) out.push({ source: "remote", root: LOCAL_MODEL_ROOT });
     return out.concat(shipped);
   }
@@ -751,12 +753,18 @@
 
   // Ein nach Fristablauf noch laufendes Laden wird wiederverwendet, nie verdoppelt.
   function rawMainLoad(bump) {
-    var key = String(modelSource) + "|" + modelRoot;
+    var key = String(onlyDevice) + "|" + String(modelSource) + "|" + modelRoot;
     if (mainLoad && mainLoad.key === key) { mainLoad.bump = bump; return mainLoad.promise; }
     var entry = { key: key, bump: bump, promise: null };
+    var mayDownload = !onlyDevice;
+    function stillAllowed() {
+      if (mayDownload && onlyDevice) throw codedError("rechenteil_ausgefallen", "Während des Ladens verworfen.");
+    }
     entry.promise = (async function () {
       var transformers = await loadTransformers();
+      stillAllowed(); // inzwischen nurVomGeraet: nichts mehr herunterladen
       if (modelSource === null) await determineSource();
+      stillAllowed();
       configureModelSource(transformers.env, modelSource);
       return transformers.pipeline("feature-extraction", EMBEDDING_MODEL, {
         progress_callback: function (data) { entry.bump(); emitProgress(data); },
@@ -820,12 +828,17 @@
   function init(opts) {
     if (opts && opts.worker === false) USE_WORKER = false;
     if (outages >= MAX_OUTAGES) outages = 0;
+    var lifted = false;
     if (opts && typeof opts.nurVomGeraet === "boolean") {
       // Ein noch laufendes Laden durfte herunterladen: verwerfen.
       if (opts.nurVomGeraet && !onlyDevice && pipePromise && !isReady()) {
+        var err = codedError("rechenteil_ausgefallen", "Neu geladen.");
         resetLoaders();
         pipePromise = null;
+        flushQueue(err);
+        rejectPending(err);
       }
+      lifted = onlyDevice && !opts.nurVomGeraet;
       onlyDevice = opts.nurVomGeraet;
     }
     if (opts) {
@@ -835,6 +848,8 @@
       probeTimeoutMs = positive(opts.probeTimeoutMs, probeTimeoutMs);
       pingMs = positive(opts.pingMs, pingMs);
     }
+    // Läuft noch ein Laden „nur vom Gerät“, gilt dessen Fehler hier nicht.
+    if (lifted && pipePromise && !isReady()) return pipePromise.then(noop, function () { return ensureLoaded(); });
     return ensureLoaded();
   }
 
@@ -935,6 +950,8 @@
       } catch (e) {
         if (e && e.code) throw e; // Ausfall: ehrlich weitergeben, kein stiller Umweg
         failWorker(e); // Rechenfehler: ab jetzt Haupt-Faden; dieser Aufruf fällt durch
+        // Vor dem zweiten Laden erneut prüfen, ob es ohne Download geht.
+        if ((onlyDevice || mustBeLocal) && !pipe) { pipePromise = null; await ensureLoaded(); }
       }
     }
     await loadMainPipe();
