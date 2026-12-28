@@ -1807,6 +1807,14 @@
     return g.SAGE_KI_RICHTER_AUS === true;
   }
 
+  // Eine App ohne persönliche Inhalte (Rezepte, Cocktails) sagt ausdrücklich,
+  // dass sie keine Maske braucht: window.SAGE_KI_MASKE_AUS = true. Dann gehen
+  // Frage und Treffer im Klartext an den KI-Anbieter. Nur ein echtes true zählt.
+  function ohneMaske() {
+    var g = (typeof window !== "undefined") ? window : globalThis;
+    return g.SAGE_KI_MASKE_AUS === true;
+  }
+
   // Jeder Name ganz, jedes Wort daraus (ab 3 Zeichen) und je die Genitiv-Form.
   function maskenNamen() {
     var g = (typeof window !== "undefined") ? window : globalThis;
@@ -1835,6 +1843,7 @@
   // null = frei; sonst der Grund, warum nichts an die KI geht.
   function kiRichterSperre() {
     if (richterAbgeschaltet()) return "von dieser App abgeschaltet";
+    if (ohneMaske()) return null;
     var g = (typeof window !== "undefined") ? window : globalThis;
     var p = g.SbkimPseudonym;
     if (!p || typeof p.pseudonymize !== "function" || typeof p.rehydrate !== "function") {
@@ -1847,6 +1856,7 @@
   // Verdeckt alle Texte mit EINER gemeinsamen Zuordnung. Wirft, wenn danach
   // noch ein Name aus der Liste dasteht (z. B. in einem zusammengesetzten Wort).
   function maskiere(texte) {
+    if (ohneMaske()) return { texte: texte.slice(), zurueck: function (t) { return t; } };
     var g = (typeof window !== "undefined") ? window : globalThis;
     var p = g.SbkimPseudonym;
     var namen = maskenNamen();
