@@ -9,7 +9,7 @@ Tagebuch gehören nach Kimhub `forschung/`, nicht hierher.
 
 Vorbild im Code: `kern/suche/vektorspeicher.mjs` (Küchen-Kern), benutzt in `neu/sinn-lesen.mjs` von Mein
 Rezeptbuch und Mein Mixarium. Modulkarte: [`components/03_embedding.md`](components/03_embedding.md).
-**Modul 03** mit Fristen und Neustart ist auf Sage `main` (#1226, `75948e7`, `03_embedding.js` sha256 `49457b41…4dcc18`); die Apps ziehen
+**Modul 03** mit Fristen und Neustart ist auf Sage `main` (#1228, `f172cde5`, `03_embedding.js` sha256 `1293977f…2078`); die Apps ziehen
 `src/modules/03_embedding.js` byte-gleich nach.
 
 **Kernregel:** „bereit“ nur mit Zahl und nie bei leerem Index; Fehler nie still überspringen.
@@ -185,6 +185,7 @@ Der Workflow-PDF-Kern speichert blockweise, mit einer Signatur je Dokument (`ass
 
 ## 12 · Grenzen, ehrlich
 
+- Liegt das Modell im eigenen Ordner der Seite, der Server ist weg und das Laden scheitert aus einem anderen Grund (etwa Speichermangel), wird die Kopie gelöscht (aus dem Code gelesen, nicht nachgestellt).
 - Am Gerät nicht gemessen, nur im Browser eines Testbehälters und in Node.
 - Ob ein Hängen am Gerät von Modul 03 kommt, ist nicht belegt. Die Frist fängt es ab, egal woher.
 - `getModelInfo()` in Modul 03 nennt Revision und Prüfsumme als unbekannt (`null`); die Kennung der App

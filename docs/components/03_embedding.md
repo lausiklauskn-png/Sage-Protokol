@@ -10,7 +10,7 @@ Regel für Apps mit Bedeutungssuche: [`BAUREGEL_BEDEUTUNGSSUCHE.md`](../BAUREGEL
 
 ---
 
-## Stand des Codes (2026-12-28, nach #1226)
+## Stand des Codes (2026-12-28, `f172cde5`, sha256 `1293977faa92a0b87f91ac8e448c7cbe0de3d4744a89c75e56a2482c7e922078`)
 
 Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
 
@@ -31,6 +31,8 @@ Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
 
 **Eigene Kopie geht vor:** antwortet ein eigener Server nicht (rechtzeitig), nimmt das Modul eine vollständige
 Kopie seiner Adresse aus dem Zwischenspeicher, bevor es ausweicht. Eine kaputte oder unvollständige zählt nicht.
+
+**Grenze:** Liegt das Modell im eigenen Ordner der Seite, der Server ist weg und das Laden scheitert aus einem anderen Grund (etwa Speichermangel), wird die Kopie gelöscht (aus dem Code gelesen, nicht nachgestellt).
 
 ---
 
