@@ -1,10 +1,40 @@
 # Modul 03 — Embedding
 
-> **Status:** 🟦 Code-Stub  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
+> **Status:** 🟦 gebaut, in Apps im Einsatz  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
 > **Datei (Code):** `src/modules/03_embedding.js`
 >
 > _Text → 384-dimensionaler Vektor via `Xenova/multilingual-e5-small`.
 > Die Übersetzung von Bedeutung in Geometrie._
+
+Regel für Apps mit Bedeutungssuche: [`BAUREGEL_BEDEUTUNGSSUCHE.md`](../BAUREGEL_BEDEUTUNGSSUCHE.md).
+
+---
+
+## Stand des Codes (2026-12-28, nach #1226)
+
+Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
+
+- **Oberfläche:** `init`, `reload`, `isReady`, `embedQuery`, `embedPassage`, `embedQueryBatch`, `embedPassageBatch`,
+  `embedContentVector`, `embedSnippets`, `getModelSource`, `getModelRoot`, `getModelFallback`, `getModelInfo`.
+- **Modell:** `Xenova/multilingual-e5-small`, 384 Werte, L2-normiert, höchstens 512 Token;
+  transformers.js 2.17.2. Die Vorsätze `query: ` / `passage: ` setzt das Modul selbst.
+- **Rechenteil:** ein Modul-Worker; geht er nicht (kein `Worker`, Rechenfehler), rechnet der Haupt-Faden.
+  Aufträge laufen nacheinander.
+- **Quelle:** eigener Server (`SBKIM_MODEL_ROOT` oder `/models/`), sonst HuggingFace; scheitert das eigene
+  Modell, einmal HuggingFace.
+- **Fristen:** in Wachzeit; je Text 20 s, mindestens 40 s je Aufruf, Laden 600 s ohne Fortschritt, Quellen-Probe
+  30 s. Vor dem Urteil „tot“ ein Ping. Einstellbar über `init({…})`.
+- **Fehler:** `code` = `zeitueberschreitung` · `rechenteil_ausgefallen` · `modell_nicht_auf_dem_geraet`.
+- **Nach einem Ausfall:** der nächste Aufruf lädt einmal frisch, aber nur, wenn das Modell auf dem Gerät liegt;
+  zweimal in Folge → abgelehnt bis `init()` oder `reload()`. Herunterladen erlaubt nur `reload()`.
+- **`isReady()`** heißt „rechnet“; nach einem Ausfall `false`.
+
+**Bekannte Grenzen** (Stand `75948e7`, sha256 `49457b41ed6df44ac926c0c3dbac74c2a2bdb03444d0c7a98921f6546f4dcc18`):
+
+1. Nach einem Ausfall ohne Netz meldet das Modul „nicht auf dem Gerät“, obwohl die Kopie vom `SBKIM_MODEL_ROOT` da ist.
+2. War die Kopie unter `/models/` kaputt (Rückfall), lädt ein späterer Ausfall ungefragt neu: die kaputte Kopie zählt als „da“.
+3. Antwortet `caches.open` nach einem Ausfall nie, bleibt der Aufruf offen.
+4. Hält der eigene Server die Anfrage über 30 s, scheitert das erste Laden, statt auszuweichen.
 
 ---
 
