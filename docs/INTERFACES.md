@@ -822,6 +822,17 @@ Bietet (öffentlich):
                                           // Spore-Schreibvorgang (Modul 02 assembliert daraus die Spore).
   getModelSource()                        → "local" | "remote" | null  // (2026-07-11) woher das Modell kam
   getModelRoot()                          → string | null              // (2026-10-13) Wurzel des eigenen Servers, nur bei "local"
+  init({ worker?, timeoutMs?, minTimeoutMs?, loadTimeoutMs?, pingMs? })  // (2026-12-26) Fristen in Wachzeit: je Text
+                                          // 20000, mindestens 40000 je Aufruf, Laden 600000, Quellen-Probe 30000
+                                          // ohne Fortschritt, Ping 5000. Kein Aufruf bleibt offen.
+  reload()                                → Promise<void>  // Rechenteil verwerfen, frisch laden
+  getModelInfo()                          → { id, revision|null, requestedRevision, dim, dtype, file, checksum|null,
+                                              source, root, runsIn, pooling, normalized, maxTokens, … }
+                                          // Fehler.code: "zeitueberschreitung" | "rechenteil_ausgefallen" | "modell_nicht_auf_dem_geraet".
+                                          // Nach Ausfall lädt Modul 03 nur neu, wenn die Modelldatei auf dem Gerät
+                                          // liegt; sonst fragt die App und ruft reload().
+                                          // isReady() = „rechnet“. Nach Ausfall lädt der nächste Aufruf einmal neu;
+                                          // zweimal in Folge → sofort abgelehnt bis reload().
   getModelFallback()                      → null | {from, reason, droppedCacheEntries, sharedKept}  // (2026-10-15) Rückfall auf HuggingFace.
                                           // (2026-12-23) Zwischenspeicher-Einträge werden NUR entfernt, wenn die
                                           // Wurzel im Ordner der Seite liegt; sonst sharedKept:true, 0 entfernt.
@@ -1155,6 +1166,11 @@ Fehlerverhalten:
                                                 queryLabel, Label und Text gehen nur verdeckt hinaus;
                                                 Begründungen werden lokal zurückgesetzt.
                                                 SAGE_KI_RICHTER_AUS gilt auch für explainMatchLLM.
+                                                (2026-12-26) window.SAGE_KI_MASKE_AUS = true: eine App ohne
+                                                persönliche Inhalte braucht keine Maske (Modul 25 und
+                                                Namensliste entfallen, Texte gehen im Klartext). Nur true zählt;
+                                                SAGE_KI_RICHTER_AUS gilt weiter. Betreiber-Entscheid:
+                                                Rezeptbuch und Mixarium.
   - hybridMatch: provider:"local" ohne options.endpoint
                                               → KEIN Throw. available:false (Endpoint fehlt) — Vorfilter gilt.
   - hybridMatch: LLM HTTP-Fehler (4xx/5xx, 429 sondergetaggt), Netz-Fehler,
