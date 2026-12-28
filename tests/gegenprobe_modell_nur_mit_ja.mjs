@@ -14,7 +14,15 @@ const PROBE = "tests/smoke_modell_nur_mit_ja.mjs";
 
 const FAELLE = [
   { was: "queryLocal ungesperrt", datei: M04, trifft: "queryLocal (auch eingehende Fragen) lädt nichts",
-    alt: 'if (typeof embedding.ladeVomGeraet === "function" && !(await embedding.ladeVomGeraet())) {', neu: "if (false) {" },
+    alt: "    await modellOhneDownload(embedding, \"queryLocal\");\n", neu: "" },
+  { was: "Ja lädt nichts", datei: M03, trifft: "zwei Aufrufe: eine Frage",
+    alt: "      deviceRun = false; // das Ja erlaubt den Download\n", neu: "      deviceRun = true;\n" },
+  { was: "zweimal gefragt", datei: M03, trifft: "zwei Aufrufe: eine Frage",
+    alt: "    if (asking) return asking;\n", neu: "" },
+  { was: "Multi still leer", datei: M04, trifft: "queryLocalMulti: klarer Fehler",
+    alt: "    await modellOhneDownload(global.SbkimEmbedding, \"queryLocalMulti\");", neu: "" },
+  { was: "Richter-Korpus ungeprüft", datei: M04, trifft: "queryLocalJudged: klarer Fehler",
+    alt: "    await modellOhneDownload(global.SbkimEmbedding, \"queryLocalJudged\");\n", neu: "" },
   { was: "Geräte-Prüfung lädt herunter", datei: M03, trifft: "ladeVomGeraet false, kein Abruf",
     alt: "    deviceRun = true;\n", neu: "" },
   { was: "Nein wird übergangen", datei: M03, trifft: "Nein: kein Abruf",

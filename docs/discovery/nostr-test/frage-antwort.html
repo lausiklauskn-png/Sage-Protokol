@@ -406,11 +406,15 @@ async function resort(view) {
 
 async function enableSemantic() {
   const st = $('semstatus');
-  st.className = 'status'; st.textContent = 'Modell lädt… (einmalig ~30 MB, dann im Cache)';
+  st.className = 'status'; st.textContent = 'Modell lädt… (einmalig rund 135 MB, dann im Cache)';
   $('semantic').disabled = true;
   try {
     if (!EMB() || typeof EMB().init !== 'function') throw new Error('Modul 03 nicht geladen');
-    await EMB().init();
+    if (typeof EMB().ladeMitJa === 'function') {
+      if (!(await EMB().ladeMitJa())) throw new Error('ohne Ja wird nichts heruntergeladen');
+    } else {
+      await EMB().init();
+    }
     semanticOn = true;
     st.className = 'status on'; st.textContent = 'an — Antworten nach Bedeutung (Zahl = Nähe zur Frage)';
     $('semantic').textContent = '🧠 Bedeutungs-Sortierung aus';

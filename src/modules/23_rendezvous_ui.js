@@ -544,6 +544,8 @@
         "✗ Reading the drawers failed: ",
       "Sprachmodell nicht auf dem Gerät: Knoten nach Aktualität sortiert, ohne Download.":
         "Language model not on this device: nodes sorted by recency, nothing downloaded.",
+      "💬 Antworten AN, aber ohne Sprachmodell: es gehen keine Treffer hinaus, bis es geladen ist.":
+        "💬 Answering is ON, but without the language model: no results are sent until it is loaded.",
       "✗ Raum-Lesen fehlgeschlagen: ":
         "✗ Reading the room failed: ",
       "✗ Sicherung fehlgeschlagen: ":
@@ -4015,6 +4017,10 @@
     r.enableAnswering().then(function (res) {
       if (res && res.ok) {
         if (answerBtn) answerBtn.textContent = T("💬 Antworten: an");
+        if (res.ohneModell) {
+          if (outEl) outEl.textContent = T("💬 Antworten AN, aber ohne Sprachmodell: es gehen keine Treffer hinaus, bis es geladen ist.");
+          return;
+        }
         if (outEl) outEl.textContent = T("💬 Antworten AN — dein Knoten beantwortet jetzt Fragen anderer Knoten mit den Top-Treffern seiner Bedeutungs-Suche (nur Titel). App-Seite offen lassen (Fenster darf zu).");
       } else {
         if (outEl) outEl.textContent = "✗ " + (res && res.reason ? res.reason : T("Antworten konnte nicht eingeschaltet werden."));

@@ -74,5 +74,19 @@ SbkimMatch.setLocalCorpus(korpus);
 e = await versuch(SbkimMatch.queryLocal("Frage", 3));
 ok(Array.isArray(e) && __abrufe.length === 1 && fragen.length === 0, "Kopie da: queryLocal rechnet ohne Abruf und ohne Frage", JSON.stringify([e && e.message, __abrufe]));
 
+// Zwei Knöpfe zugleich: eine Frage, nach dem Ja wird wirklich geladen.
+E = setup();
+antwort = true;
+const [j1, j2] = await Promise.all([versuch(E.ladeMitJa()), versuch(E.ladeMitJa())]);
+ok(j1 === true && j2 === true && fragen.length === 1 && __abrufe.includes("download"), "zwei Aufrufe: eine Frage, dann wird geladen", JSON.stringify([j1 && j1.message || j1, j2 && j2.message || j2, fragen.length, __abrufe]));
+
+for (const name of ["queryLocalMulti", "queryLocalJudged"]) {
+  E = setup();
+  let lief = false;
+  SbkimMatch.setLocalCorpus(async () => { lief = true; return korpus; });
+  e = await versuch(SbkimMatch[name](name === "queryLocalMulti" ? ["a", "b"] : "a", 3));
+  ok(e && e.code === "modell_nicht_auf_dem_geraet" && !lief && __abrufe.length === 0, name + ": klarer Fehler, kein Korpus, kein Abruf", JSON.stringify([e && (e.message || e), lief, __abrufe]));
+}
+
 console.log("\n" + pass + " grün, " + fail + " rot");
 process.exit(fail ? 1 : 0);

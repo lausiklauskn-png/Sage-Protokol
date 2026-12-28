@@ -874,15 +874,21 @@
 
   // Wie ladeVomGeraet(); liegt nichts da, wird MIT GRÖSSE gefragt. Ohne Ja
   // (oder ohne Möglichkeit zu fragen) wird nichts geladen: false.
+  var asking = null; // gleichzeitige Aufrufe teilen sich EINE Frage
   function ladeMitJa(question) {
-    return ladeVomGeraet().then(function (there) {
+    if (asking) return asking;
+    asking = ladeVomGeraet().then(function (there) {
       if (there) return true;
       var en = !!(global.document && /^en/i.test((global.document.documentElement || {}).lang || ""));
       if (onlyDevice || typeof global.confirm !== "function" ||
           !global.confirm(question || (en ? LOAD_QUESTION_EN : LOAD_QUESTION))) return false;
+      deviceRun = false; // das Ja erlaubt den Download
       return init().then(yes);
     });
     function yes() { return true; }
+    function done() { asking = null; }
+    asking.then(done, done);
+    return asking;
   }
 
   function ensureLoaded() {

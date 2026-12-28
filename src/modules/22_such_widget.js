@@ -3037,7 +3037,8 @@
 
     // Query-Vektor parallel einbetten (für den „verwandt"-Modus). Blockiert die
     // Suche nicht zusätzlich — läuft neben den Bereichs-Tasks.
-    var qvecP = computeQueryVec(query);
+    // Ohne Frage nach dem Modell (nur Internet-Tab) wird nichts eingebettet.
+    var qvecP = needsMatch ? computeQueryVec(query) : Promise.resolve(null);
 
     return Promise.all([Promise.all(tasks), internetP, qvecP]).then(function (both) {
       var lists = both[0];

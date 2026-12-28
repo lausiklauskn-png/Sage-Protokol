@@ -71,7 +71,9 @@
       if (!global.SbkimEmbedding || !global.SbkimSpore) {
         throw new Error("Module 02/03 nicht geladen — Identität kann nicht erzeugt werden.");
       }
-      await global.SbkimEmbedding.init();
+      // Kein Download ohne Ja (Modul 03 fragt mit Größe).
+      if (typeof global.SbkimEmbedding.ladeMitJa !== "function") await global.SbkimEmbedding.init();
+      else if (!(await global.SbkimEmbedding.ladeMitJa())) throw new Error("Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.");
       var desc = (typeof cfg.domainDescription === "string" && cfg.domainDescription.length)
         ? cfg.domainDescription
         : ((cfg.nodeName || "SBKIM-Knoten") + " — ein Knoten im SBKIM-Mycel.");
