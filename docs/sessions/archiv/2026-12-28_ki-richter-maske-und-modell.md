@@ -1,6 +1,6 @@
 # Übergabe 2026-12-28 — KI-Richter-Maske, Modul 03, Netz und Inhalte
 
-Sitzung von HS5 gestartet, 2026-12-22 bis 2026-12-28. Forschungseinträge: Kimhub `forschung/` (PR #484).
+Sitzung von HS5 gestartet, 2026-12-22 bis 2026-12-28. Forschungseinträge: Kimhub `forschung/` (#484, auf main).
 
 ## Auf main
 KI-Richter nur verdeckt; Bauregeln für neue Apps; Masken-Feld in Pinnwand (#1231) und Kimboard (#166);
@@ -8,8 +8,7 @@ Maske abschaltbar für Apps ohne Persönliches (#1227); Modul 03 Fristen und „
 keine Klartext-Antwort nach Netzwechsel (#1232); Modul 05 nur mit Erlaubnis (#1230).
 
 ## Offen
-- **#1235** (Entwurf): Masken-Eintrag mit Ziffern verdeckte den Nachnamen allein nicht. **Auf main besteht die Lücke noch.**
-  Kimboard trägt dieselbe Fassung von Modul 04.
+- **Kimboard #167** (Entwurf): Nachzug von sage-protokol #1235 (auf main). **Bis zum Merge besteht die Lücke in Kimboard.**
 - **#1234** (Entwurf, nicht frei laut Nachprüfung durch HS-WPP, noch nicht bearbeitet):
   1. „Mit dem Knotennetz verbinden“: `sbkim-init.js` ruft direkt `init()`.
   2. Derselbe Knopf: `sbkim-bundle/sbkim-connect.js`, ebenso `sbkim-bundle-voll`.
@@ -31,7 +30,7 @@ keine Klartext-Antwort nach Netzwechsel (#1232); Modul 05 nur mit Erlaubnis (#12
 Du bist eine Sitzung in Sage-Protokol. Lies CLAUDE.md und
 docs/sessions/archiv/2026-12-28_ki-richter-maske-und-modell.md.
 Von origin/main abzweigen. Offen, in dieser Reihenfolge:
-1. sage-protokol #1235 (Masken-Liste, Ziffern): nach Prüfung mergen, Kimboard modules/04 nachziehen.
+1. Kimboard #167 (Masken-Liste, Ziffern): mergen.
 2. #1234 (kein Download ohne Ja): HS-WPP hat „nicht frei“ gemeldet, Punkte im Protokoll.
 3. Entwürfe #1222, #1223, #1224 entscheiden.
 Vor Merges Klaus fragen. Abstimmung mit HS-WPP (session_01PwFFS4hchjtc4RawoVT8K5).
