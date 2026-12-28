@@ -113,6 +113,8 @@ Die Web-Apps unter `lausiklauskn-png.github.io` teilen sich **einen** Ursprung. 
 
 Vorbilder: Modul 22 `hardReloadApp` (Präfixliste), Sage `index.html` und `sbkim-demo/aktualisieren.js`. Stand der Apps: [`BEFUND_NEU_LADEN_2026-12-22.md`](BEFUND_NEU_LADEN_2026-12-22.md).
 
+**Netz und Inhalte:** [`BAUREGEL_NETZ_UND_INHALTE.md`](BAUREGEL_NETZ_UND_INHALTE.md).
+
 ## 6. Zustände
 
 - **Offener Pflicht-Schritt: rot mit „?“** („Backup?“), antippbar. Erst Erledigtes: grün mit ✓. Grau = Wahl oder Info.
