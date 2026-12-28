@@ -1155,6 +1155,11 @@ Fehlerverhalten:
                                                 queryLabel, Label und Text gehen nur verdeckt hinaus;
                                                 Begründungen werden lokal zurückgesetzt.
                                                 SAGE_KI_RICHTER_AUS gilt auch für explainMatchLLM.
+                                                (2026-12-26) window.SAGE_KI_MASKE_AUS = true: eine App ohne
+                                                persönliche Inhalte braucht keine Maske (Modul 25 und
+                                                Namensliste entfallen, Texte gehen im Klartext). Nur true zählt;
+                                                SAGE_KI_RICHTER_AUS gilt weiter. Betreiber-Entscheid:
+                                                Rezeptbuch und Mixarium.
   - hybridMatch: provider:"local" ohne options.endpoint
                                               → KEIN Throw. available:false (Endpoint fehlt) — Vorfilter gilt.
   - hybridMatch: LLM HTTP-Fehler (4xx/5xx, 429 sondergetaggt), Netz-Fehler,
