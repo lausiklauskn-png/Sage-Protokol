@@ -204,10 +204,11 @@ for (const mitWorker of [false, true]) {
 }
 
 globalThis.fetch = () => new Promise(() => {});
-rollen = []; globalThis.Worker = FalscherWorker; delete globalThis.SbkimEmbedding;
-new Function("window", "globalThis", "console", readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8"))(globalThis, globalThis, console);
+rollen = ["gut"]; globalThis.Worker = FalscherWorker; delete globalThis.SbkimEmbedding;
+new Function("window", "globalThis", "console", readFileSync(resolve(wurzel, "src/modules/03_embedding.js"), "utf8")
+  .replace('"https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2"', JSON.stringify(FAKE)))(globalThis, globalThis, console);
 a = await ausgang(globalThis.SbkimEmbedding.init({ probeTimeoutMs: 40 }));
-ok(code(a) === "zeitueberschreitung", "17 config.json antwortet nie: Fehler statt offen", code(a));
+ok(!a.offen && !a.e && globalThis.SbkimEmbedding.getModelSource() === "remote", "17 hält der Server die Anfrage: ausweichen statt offen oder gescheitert", code(a));
 globalThis.fetch = async () => { throw new Error("kein Netz im Test"); };
 aufDemGeraet = [HF];
 
@@ -236,6 +237,46 @@ await Promise.all([ausgang(E.embedQuery("x")), ausgang(E.embedQuery("y"))]);
 globalThis.__haengt = false;
 a = await ausgang(E.embedQuery("z"));
 ok(a.v, "20 ein Hänger mit zwei Aufrufen zählt als EIN Ausfall", code(a));
+
+// ── Vier Grenzen aus der Nachprüfung ────────────────────────────────────────
+const EIGEN = "https://eigener.test/models/";
+const EIGEN_DATEI = EIGEN + "Xenova/multilingual-e5-small/onnx/model_quantized.onnx";
+globalThis.SBKIM_MODEL_ROOT = EIGEN;
+let netz = true;
+globalThis.fetch = async (u) => {
+  if (netz && String(u).startsWith(EIGEN)) return { ok: true, headers: { get: () => "application/json" }, text: async () => '{"model_type":"bert"}' };
+  throw new Error("kein Netz");
+};
+aufDemGeraet = [EIGEN_DATEI];
+E = await frisch(["stumm", "gut"]);
+await ausgang(E.embedQuery("x"));
+netz = false;
+a = await ausgang(E.embedQuery("x"));
+ok(a.v && E.getModelRoot() === EIGEN, "21 ohne Netz zählt die Kopie vom eigenen Server", code(a) + " " + E.getModelRoot());
+globalThis.SBKIM_MODEL_ROOT = undefined;
+
+lokal(); cfgAntworten = Infinity; hfRufe = 0;
+globalThis.location = { href: "https://beispiel.test/app/" };
+aufDemGeraet = [SERVER_DATEI];
+globalThis.__laden = async (env) => { if (!env.allowRemoteModels) throw new Error("Kopie kaputt"); hfRufe++; };
+E = await frisch([], false);
+globalThis.__haengt = true; await ausgang(E.embedQuery("x")); globalThis.__haengt = false;
+const vorher = hfRufe;
+globalThis.__laden = async (env) => { if (env.allowRemoteModels) hfRufe++; };
+a = await ausgang(E.embedQuery("x"));
+ok(code(a) === "modell_nicht_auf_dem_geraet" && hfRufe === vorher, "22 kaputte geteilte Kopie zählt nicht als „da“", code(a) + " hf " + (hfRufe - vorher));
+globalThis.__laden = null;
+
+globalThis.location = undefined; aufDemGeraet = [HF];
+globalThis.fetch = async () => { throw new Error("kein Netz im Test"); };
+E = await frisch(["stumm", "gut"]);
+await E.init({ probeTimeoutMs: 40 });
+await ausgang(E.embedQuery("x"));
+const heil = globalThis.caches;
+globalThis.caches = { open: () => new Promise(() => {}) };
+a = await ausgang(E.embedQuery("x"));
+ok(code(a) === "modell_nicht_auf_dem_geraet", "23 antwortet caches.open nie, bleibt nichts offen", code(a));
+globalThis.caches = heil;
 
 console.log(`\n== Ergebnis: ${pass} ok, ${fail} FAIL ==`);
 process.exit(fail ? 1 : 0);
