@@ -88,5 +88,19 @@ frei(); globalThis.SAGE_KI_RICHTER_AUS = true; anfragen = [];
 const e = await M.explainMatchLLM({ fachlich: 0.8, prozess: 0.8, skalierung: 0.8, overall: 0.8, availableLanes: 2, bruecke: null }, "test");
 ok("explainMatchLLM mit SAGE_KI_RICHTER_AUS: keine Anfrage", anfragen.length === 0 && e.available === false, anfragen.length);
 
+// 6. Eine App ohne persönliche Inhalte schaltet die Maske ausdrücklich ab.
+frei(); delete globalThis.SbkimPseudonym; delete globalThis.SAGE_KI_MASKE_NAMEN;
+globalThis.SAGE_KI_MASKE_AUS = true;
+r = await lauf();
+ok("SAGE_KI_MASKE_AUS: Richter läuft ohne Modul 25 und Namensliste", M.kiRichterSperre() === null && anfragen.length === 1, anfragen.length + " / " + r.reason);
+ok("SAGE_KI_MASKE_AUS: der Text geht unverändert hinaus", anfragen.length && anfragen[0].body.includes("Zenobia Quellwasser"));
+for (const wert of ["true", 1, false]) {
+  globalThis.SAGE_KI_MASKE_AUS = wert; anfragen = []; await lauf();
+  ok("nur ein echtes true zählt: " + JSON.stringify(wert), anfragen.length === 0, anfragen.length);
+}
+globalThis.SAGE_KI_MASKE_AUS = true; globalThis.SAGE_KI_RICHTER_AUS = true; anfragen = []; await lauf();
+ok("SAGE_KI_RICHTER_AUS gilt trotzdem", anfragen.length === 0, anfragen.length);
+delete globalThis.SAGE_KI_MASKE_AUS; delete globalThis.SAGE_KI_RICHTER_AUS;
+
 console.log(`\nSumme: ${pass} grün, ${fail} rot`);
 if (fail) process.exit(1);

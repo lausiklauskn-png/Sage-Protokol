@@ -1,10 +1,38 @@
 # Modul 03 — Embedding
 
-> **Status:** 🟦 Code-Stub  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
+> **Status:** 🟦 gebaut, in Apps im Einsatz  ·  **Schicht:** Kern  ·  **Anker:** Sage-Page → Karte 4, Eintrag 03
 > **Datei (Code):** `src/modules/03_embedding.js`
 >
 > _Text → 384-dimensionaler Vektor via `Xenova/multilingual-e5-small`.
 > Die Übersetzung von Bedeutung in Geometrie._
+
+Regel für Apps mit Bedeutungssuche: [`BAUREGEL_BEDEUTUNGSSUCHE.md`](../BAUREGEL_BEDEUTUNGSSUCHE.md).
+
+---
+
+## Stand des Codes (2026-12-28, `f172cde5`, sha256 `1293977faa92a0b87f91ac8e448c7cbe0de3d4744a89c75e56a2482c7e922078`)
+
+Wo ältere Abschnitte dieser Karte abweichen, gilt dieser.
+
+- **Oberfläche:** `init`, `reload`, `isReady`, `embedQuery`, `embedPassage`, `embedQueryBatch`, `embedPassageBatch`,
+  `embedContentVector`, `embedSnippets`, `getModelSource`, `getModelRoot`, `getModelFallback`, `getModelInfo`.
+- **Modell:** `Xenova/multilingual-e5-small`, 384 Werte, L2-normiert, höchstens 512 Token;
+  transformers.js 2.17.2. Die Vorsätze `query: ` / `passage: ` setzt das Modul selbst.
+- **Rechenteil:** ein Modul-Worker; geht er nicht (kein `Worker`, Rechenfehler), rechnet der Haupt-Faden.
+  Aufträge laufen nacheinander.
+- **Quelle:** eigener Server (`SBKIM_MODEL_ROOT` oder `/models/`), sonst HuggingFace; scheitert das eigene
+  Modell, einmal HuggingFace.
+- **Fristen:** in Wachzeit; je Text 20 s, mindestens 40 s je Aufruf, Laden 600 s ohne Fortschritt, Quellen-Probe
+  30 s. Vor dem Urteil „tot“ ein Ping. Einstellbar über `init({…})`.
+- **Fehler:** `code` = `zeitueberschreitung` · `rechenteil_ausgefallen` · `modell_nicht_auf_dem_geraet`.
+- **Nach einem Ausfall:** der nächste Aufruf lädt einmal frisch, aber nur, wenn das Modell auf dem Gerät liegt;
+  zweimal in Folge → abgelehnt bis `init()` oder `reload()`. Herunterladen erlaubt nur `reload()`.
+- **`isReady()`** heißt „rechnet“; nach einem Ausfall `false`.
+
+**Eigene Kopie geht vor:** antwortet ein eigener Server nicht (rechtzeitig), nimmt das Modul eine vollständige
+Kopie seiner Adresse aus dem Zwischenspeicher, bevor es ausweicht. Eine kaputte oder unvollständige zählt nicht.
+
+**Grenze:** Liegt das Modell im eigenen Ordner der Seite, der Server ist weg und das Laden scheitert aus einem anderen Grund (etwa Speichermangel), wird die Kopie gelöscht (aus dem Code gelesen, nicht nachgestellt).
 
 ---
 

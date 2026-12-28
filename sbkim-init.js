@@ -368,6 +368,14 @@
     // Der Knopf dafür existiert bereits: „🌐 Mycel" (Modul 23, Mit dem Netz
     // verbinden). Wer ihn drückt, will genau das. Zusätzlich liegt
     // `window.sageLauschenStarten()` bereit, falls eine andere Stelle es braucht.
+    // Sage beantwortet Fragen auch öffentlich: ihr registrierter Bestand sind nur
+    // die veröffentlichten Modulbeschreibungen (sbkim/sage-suchkorpus.js).
+    // Ausnahme „öffentliche Inhalte" in BAUREGEL_NETZ_UND_INHALTE. Wer den
+    // Bestand um anderes erweitert, nimmt diese Erlaubnis zurück.
+    if (window.SbkimAnastomose && typeof window.SbkimAnastomose.configure === "function") {
+      window.SbkimAnastomose.configure({ canAnswer: function () { return true; } });
+    }
+
     var lauschtSchon = false;
     window.sageLauschenStarten = function sageLauschenStarten() {
       if (lauschtSchon) return Promise.resolve(true);
