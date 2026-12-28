@@ -21,6 +21,13 @@ Kimboard #166 und #167; Sage #1222, #1223, #1224, #1234 (Nachprüfungs-Punkte 1�
 - Maske: kein Antippen „darf stehen bleiben“. Nichts am Gerät getestet.
 - Drei Gegenproben schon länger nicht sauber: `gegenprobe_mycel_platz`, `gegenprobe_netz_ui`, `gegenprobe_sage_beschreibung`.
 
+## Fund aus BookLedgerPro, noch nicht bearbeitet (an HS-WPP übergeben)
+- Modul 01: `ensureStore` schließt kurz die Datenbank; ein gleichzeitiges get/put öffnet mit der alten Nummer und scheitert.
+- Modul 02: `getOrCreateIdentity` prüft erst und legt dann an; zwei gleichzeitige Aufrufe erzeugen zwei Schlüssel.
+  Visitenkarte und gespeicherter Schlüssel passen dann nicht zusammen, Antworten werden still verworfen.
+- Gewünscht: eigener Entwurf mit Probe in erzwungener Reihenfolge und Gegenprobe, vor dem Merge unabhängig prüfen.
+  Umgehung in BookLedgerPro: `sbkim/sbkim-init.js` (56d2331).
+
 ## Brief für die nächste Sitzung
 
 ```
