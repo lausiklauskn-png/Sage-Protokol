@@ -35,8 +35,8 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
 **Getan:** Maske vor dem KI-Richter und Masken-Feld (Pinnwand, Kimboard); Modul 03 Fristen und „nur vom Gerät“;
 keine Klartext-Antwort nach Netzwechsel; Bauregeln.
-**Offen:** #1235 (Lücke in der Masken-Liste, auf main noch da), #1234 (nicht frei), #1222–#1224. Kein Gerätetest.
-**Nächster Schritt:** #1235 mergen und Kimboard nachziehen. Einzelheiten:
+**Offen:** Kimboard #167 (Nachzug Masken-Liste), #1234 (nicht frei), #1222–#1224. Kein Gerätetest.
+**Nächster Schritt:** Kimboard #167 mergen. Einzelheiten:
 [`Übergabe`](sessions/archiv/2026-12-28_ki-richter-maske-und-modell.md).
 
 ---
