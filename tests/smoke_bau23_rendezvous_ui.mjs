@@ -106,7 +106,8 @@ stub.console = console;
 stub.SbkimRendezvous = makeMockRdv();
 // A11: Frage-Einbettung (Modul 03) — Mock liefert einen Dummy-Vektor, damit
 // onAutoAsk den Rank-Pfad (canRank && qv) nimmt.
-stub.SbkimEmbedding = { embedQuery: async () => [0.1, 0.2, 0.3] };
+let embedRufe = 0, modellDa = true;
+stub.SbkimEmbedding = { embedQuery: async () => { embedRufe++; return [0.1, 0.2, 0.3]; }, ladeVomGeraet: async () => modellDa };
 // Minimaler Event-Bus (das UI lauscht via global.addEventListener auf
 // sbkim:handshake) + dispatchEvent zum Auslösen im Test.
 const _bus = {};
@@ -535,6 +536,17 @@ async function run() {
   await sleep(40);
   record("Doppelklick löst nur EINE Raum-Suche aus (Last-Schoner)", "1",
     String(stub.SbkimRendezvous._calls.discover - discBefore), (stub.SbkimRendezvous._calls.discover - discBefore) === 1);
+
+  // Modell nicht auf dem Gerät: kein Einbetten (also kein Download), ruhige Zeile.
+  modellDa = false;
+  const rufeVorher = embedRufe;
+  if (qInputA11) qInputA11.value = "frage ohne modell";
+  if (fetchBtn) fetchBtn.click();
+  await sleep(40);
+  record("ohne Modell: nichts wird eingebettet oder geladen", "0", String(embedRufe - rufeVorher), embedRufe === rufeVorher);
+  record("ohne Modell: eine Zeile sagt es", "ja",
+    txtOf(cardsA11).includes("nicht auf dem Gerät") ? "ja" : "nein", txtOf(cardsA11).includes("nicht auf dem Gerät"));
+  modellDa = true;
 
   // ---- KI-Richter über Cross-Knoten-Antwort (B3-Fix: Titel-als-Text) ----
   // Regress: Antwort-Items tragen nur label (keine text) — der Richter darf NICHT

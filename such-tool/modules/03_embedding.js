@@ -175,6 +175,11 @@
   // welcher Quelle. Keine Probe, kein Download, nichts wird gelöscht. Gilt bis
   // init({nurVomGeraet:false}); auch reload() lädt dann nicht herunter.
   var onlyDevice = false;
+  var deviceRun = false;      // ein einzelner Lauf „nur vom Gerät“ (ladeVomGeraet)
+  var cameFromDevice = false; // so geladen: auch später nur vom Gerät nachladen
+  function deviceMode() { return onlyDevice || deviceRun; }
+  var LOAD_QUESTION = "Für die Bedeutungssuche wird einmal das Sprachmodell geladen (rund 135 MB). Jetzt laden?";
+  var LOAD_QUESTION_EN = "Meaning search needs the language model once (about 135 MB). Download it now?";
   var NO_LOCAL_PATH = "/models/__nur-vom-geraet__/"; // dort liegt nie etwas
   var HF_FILES = "https://huggingface.co/" + EMBEDDING_MODEL + "/resolve/main/";
   var SHIPPED = /^(file|capacitor):|^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/; // in der App ausgeliefert
@@ -415,7 +420,7 @@
 
   // Bei "remote" sieht transformers.js zuerst unter diesem Pfad im Zwischenspeicher
   // nach. Mit nurVomGeraet soll dort keine (kaputte) eigene Kopie vorgehen.
-  function pathBesideRemote() { return onlyDevice ? NO_LOCAL_PATH : LOCAL_MODEL_ROOT; }
+  function pathBesideRemote() { return deviceMode() ? NO_LOCAL_PATH : LOCAL_MODEL_ROOT; }
 
   // Was liegt vollständig hier? Nur Zwischenspeicher ansehen, keine Anfrage.
   // Zuletzt die mit der App ausgelieferten Dateien.
@@ -465,7 +470,7 @@
   function configureModelSource(env, source) {
     if (!env) return;
     if (skipBrowserCache) env.useBrowserCache = false;
-    if (onlyDevice) env.useBrowserCache = true;
+    if (deviceMode()) env.useBrowserCache = true;
     if (source === "local") {
       // Modell liegt im Repo (models/…): nur lokal laden, echtes Offline.
       env.allowLocalModels = true;
@@ -516,7 +521,7 @@
       source: modelSource, // "local" | "remote"
       localRoot: modelRoot,
       defaultRoot: pathBesideRemote(),
-      skipCache: skipBrowserCache && !onlyDevice,
+      skipCache: skipBrowserCache && !deviceMode(),
     };
   }
 
@@ -753,12 +758,12 @@
 
   // Ein nach Fristablauf noch laufendes Laden wird wiederverwendet, nie verdoppelt.
   function rawMainLoad(bump) {
-    var key = String(onlyDevice) + "|" + String(modelSource) + "|" + modelRoot;
+    var key = String(deviceMode()) + "|" + String(modelSource) + "|" + modelRoot;
     if (mainLoad && mainLoad.key === key) { mainLoad.bump = bump; return mainLoad.promise; }
     var entry = { key: key, bump: bump, promise: null };
-    var mayDownload = !onlyDevice;
+    var mayDownload = !deviceMode();
     function stillAllowed() {
-      if (mayDownload && onlyDevice) throw codedError("rechenteil_ausgefallen", "Während des Ladens verworfen.");
+      if (mayDownload && deviceMode()) throw codedError("rechenteil_ausgefallen", "Während des Ladens verworfen.");
     }
     entry.promise = (async function () {
       var transformers = await loadTransformers();
@@ -849,16 +854,50 @@
       pingMs = positive(opts.pingMs, pingMs);
     }
     // Läuft noch ein Laden „nur vom Gerät“, gilt dessen Fehler hier nicht.
-    if (lifted && pipePromise && !isReady()) return pipePromise.then(noop, function () { return ensureLoaded(); });
+    // Dasselbe für einen Lauf aus ladeVomGeraet(): init() darf herunterladen.
+    if ((lifted || deviceRun) && !onlyDevice && pipePromise && !isReady()) {
+      return pipePromise.then(noop, function () { deviceRun = false; return ensureLoaded(); });
+    }
     return ensureLoaded();
+  }
+
+  // true = Modell rechnet oder ließ sich ohne Download laden. Anders als
+  // init({nurVomGeraet:true}) merkt es sich nichts: init() darf danach laden.
+  function ladeVomGeraet() {
+    function yes() { return true; }
+    function no() { return false; }
+    if (isReady()) return Promise.resolve(true);
+    if (pipePromise) return pipePromise.then(yes, no);
+    deviceRun = true;
+    return ensureLoaded().then(yes, no).then(function (there) { deviceRun = false; return there; });
+  }
+
+  // Wie ladeVomGeraet(); liegt nichts da, wird MIT GRÖSSE gefragt. Ohne Ja
+  // (oder ohne Möglichkeit zu fragen) wird nichts geladen: false.
+  var asking = null; // gleichzeitige Aufrufe teilen sich EINE Frage
+  function ladeMitJa(question) {
+    if (asking) return asking;
+    asking = ladeVomGeraet().then(function (there) {
+      if (there) return true;
+      var en = !!(global.document && /^en/i.test((global.document.documentElement || {}).lang || ""));
+      if (onlyDevice || typeof global.confirm !== "function" ||
+          !global.confirm(question || (en ? LOAD_QUESTION_EN : LOAD_QUESTION))) return false;
+      deviceRun = false; // das Ja erlaubt den Download
+      return init().then(yes);
+    });
+    function yes() { return true; }
+    function done() { asking = null; }
+    asking.then(done, done);
+    return asking;
   }
 
   function ensureLoaded() {
     if (pipePromise) return pipePromise.then(noop);
     var mine = generation;
     var run = (async function () {
-      if (onlyDevice) {
+      if (deviceMode()) {
         await loadFromDevice();
+        cameFromDevice = true;
       } else {
         await determineSource();
         if (mine !== generation) throw codedError("rechenteil_ausgefallen", "Während des Ladens verworfen.");
@@ -951,7 +990,11 @@
         if (e && e.code) throw e; // Ausfall: ehrlich weitergeben, kein stiller Umweg
         failWorker(e); // Rechenfehler: ab jetzt Haupt-Faden; dieser Aufruf fällt durch
         // Vor dem zweiten Laden erneut prüfen, ob es ohne Download geht.
-        if ((onlyDevice || mustBeLocal) && !pipe) { pipePromise = null; await ensureLoaded(); }
+        if ((onlyDevice || cameFromDevice || mustBeLocal) && !pipe) {
+          pipePromise = null;
+          if (cameFromDevice && !onlyDevice) { if (!(await ladeVomGeraet())) throw notOnDevice(); }
+          else await ensureLoaded();
+        }
       }
     }
     await loadMainPipe();
@@ -1255,6 +1298,8 @@
 
   var SbkimEmbedding = {
     init: init,
+    ladeVomGeraet: ladeVomGeraet,
+    ladeMitJa: ladeMitJa,
     isReady: isReady,
     getModelSource: getModelSource,
     getModelRoot: getModelRoot,

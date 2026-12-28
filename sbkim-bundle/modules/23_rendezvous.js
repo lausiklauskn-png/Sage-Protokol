@@ -2103,6 +2103,9 @@
     var m = cfg.match || global.SbkimMatch;
     if (!m || typeof m.setLocalCorpus !== "function") return; // kein Registrier-Pfad → fail-soft
     try {
+      // Der Korpus braucht das Modell; ohne Ja wird dafür nichts geladen.
+      var e = cfg.embedding || global.SbkimEmbedding;
+      if (e && typeof e.ladeVomGeraet === "function" && !(await e.ladeVomGeraet())) return;
       var corpus = await cfg.prepareCorpus();
       if (Array.isArray(corpus)) {
         m.setLocalCorpus(corpus);
@@ -2172,6 +2175,8 @@
     // sicherstellen, damit die erste eingehende Frage nicht ins Leere greift
     // (fail-soft — ohne Provider/Registrier-Pfad passiert nichts, kein Bruch).
     await ensureAnswerCorpus();
+    var embA = cfg.embedding || global.SbkimEmbedding;
+    var ohneModell = !!(embA && typeof embA.ladeVomGeraet === "function" && !(await embA.ladeVomGeraet()));
     try {
       answerUnsub = relay.subscribe(
         // A12 Briefkasten: LOOKBACK statt nur „ab jetzt" — beim Einschalten des
@@ -2272,7 +2277,7 @@
       catch (_e) { /* fail-soft */ }
     })();
     signalListening(true);
-    return { ok: true };
+    return { ok: true, ohneModell: ohneModell };
   }
 
   function disableAnswering() {

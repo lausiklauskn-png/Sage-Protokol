@@ -923,17 +923,23 @@
       return;
     }
     embeddingReady = "loading";
-    setStep3Status("loading", "Embedding-Modul lädt … (~30 MB beim ersten Lauf)");
+    setStep3Status("loading", "Embedding-Modul lädt … (~135 MB beim ersten Lauf)");
     if (embeddingTimeoutTimerId !== null) {
       try { clearTimeout(embeddingTimeoutTimerId); } catch (_e) { /* nb */ }
     }
     embeddingTimeoutTimerId = setTimeout(function () {
       if (embeddingReady === "loading") {
-        setStep3Status("warn", "Lädt länger als erwartet — Netz prüfen? (~30 MB Modell-Download).");
+        setStep3Status("warn", "Lädt länger als erwartet — Netz prüfen? (~135 MB Modell-Download).");
       }
     }, EMBEDDING_LOAD_TIMEOUT_MS);
     try {
-      Promise.resolve(embMod.init()).then(function () {
+      // Kein Download ohne Ja: Modul 03 fragt mit Größe (ältere Fassung: wie bisher).
+      var loading = typeof embMod.ladeMitJa === "function"
+        ? embMod.ladeMitJa().then(function (ja) {
+            if (!ja) throw new Error("Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.");
+          })
+        : embMod.init();
+      Promise.resolve(loading).then(function () {
         if (embeddingTimeoutTimerId !== null) {
           try { clearTimeout(embeddingTimeoutTimerId); } catch (_e) { /* nb */ }
           embeddingTimeoutTimerId = null;
@@ -1051,10 +1057,10 @@
     }
 
     // KEIN künstlicher Timeout (kein Promise.race mit setTimeout): das
-    // Embedding-Modell (~30 MB) lädt so lange wie das Netz braucht; der
+    // Embedding-Modell (~135 MB) lädt so lange wie das Netz braucht; der
     // Wizard hat ein Schließen-X, falls Klaus abbrechen will.
     setStep3Status("loading",
-      "Embedding-Modell wird geladen (ca. 30 MB beim ersten " +
+      "Embedding-Modell wird geladen (ca. 135 MB beim ersten " +
       "Aufruf, kann auf langsamer Verbindung mehrere Minuten " +
       "dauern). Bitte nicht abbrechen.");
     embedding.embedQueryBatch(nonNullTexts)
@@ -1108,7 +1114,7 @@
     for (i = filled; i < 20; i++) bar += "░";
     var file = d.file ? String(d.file).split("/").pop() : "Modell";
     setStep3Status("loading",
-      "Embedding-Modell lädt … " + bar + " " + pct + " % (" + file + ", ~30 MB einmalig)");
+      "Embedding-Modell lädt … " + bar + " " + pct + " % (" + file + ", ~135 MB einmalig)");
   }
 
   function renderMatchBars(result) {

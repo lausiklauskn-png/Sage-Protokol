@@ -193,3 +193,15 @@ Der Workflow-PDF-Kern speichert blockweise, mit einer Signatur je Dokument (`ass
 - Ein beendeter Worker rechnet nicht weiter; ein hängender, den wir nicht kennen (nicht über `new Worker` mit Blob angelegt), bleibt bis zum Neuladen der Seite.
 - Der Fingerabdruck deckt nur, was in den Suchtext eingeht. Ändert sich das Verfahren des Suchtexts (`passage()`), ändern sich alle Fingerabdrücke, und alles wird einmal neu gelesen. Das ist gewollt.
 - Mehrere Fenster derselben App teilen sich den Speicher; das letzte Schreiben gewinnt. Ein Eintrag ist danach höchstens veraltet, nie falsch: Sein Fingerabdruck stimmt dann nicht, und er wird neu gelesen.
+
+## Kein Download ohne Ja (2026-12-28)
+
+**Kein Modul und keine App lädt das Sprachmodell ohne Ja mit Größenangabe** (rund 135 MB).
+
+- Von selbst (eingehende Frage, Netz-Fenster, Hintergrund): nur `ladeVomGeraet()`. Liegt nichts da: ohne Bedeutung
+  weiter und eine Zeile sagen.
+- Auf einen Knopf, der die Bedeutung braucht: `ladeMitJa()` (fragt mit Größe; eine eigene Frage der App ist möglich).
+- `init()` ruft eine App nur nach ihrem eigenen Ja.
+- Probe: `tests/smoke_modell_nur_mit_ja.mjs` schneidet bei leerem Gerät jeden Abruf mit.
+
+Die Bibliothek transformers.js und ihre WASM-Dateien fallen nicht darunter.

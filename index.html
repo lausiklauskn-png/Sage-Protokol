@@ -4515,7 +4515,7 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
       <button class="sage-andock-close" onclick="closeAndockWizard()" aria-label="Wizard schließen">×</button>
       <span class="sage-andock-tag">Andock-Wizard · Sage als dritter Endknoten</span>
       <h2 id="sage-andock-title">Du dockst gerade am Sage-Mycel an</h2>
-      <p class="sage-andock-lede">Sage ist seit Brief 01 (V1-Sage-Hybrid) <strong>Hub und Knoten zugleich</strong>. Dieser kleine Wizard führt durch die Erst-Identitäts-Erzeugung. Erstmaliges Andocken kann 5–15 s dauern (Modul 03 lädt das ~30 MB Embedding-Modell beim ersten <code>generateOwnSpore</code>).</p>
+      <p class="sage-andock-lede">Sage ist seit Brief 01 (V1-Sage-Hybrid) <strong>Hub und Knoten zugleich</strong>. Dieser kleine Wizard führt durch die Erst-Identitäts-Erzeugung. Erstmaliges Andocken kann 5–15 s dauern (Modul 03 lädt das ~135 MB Embedding-Modell beim ersten <code>generateOwnSpore</code>).</p>
 
       <ol class="sage-andock-steps">
         <li>
@@ -4526,7 +4526,7 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
         </li>
         <li>
           <h3><span class="sage-andock-num">2</span>Spore mit Domain-Vektor erzeugen</h3>
-          <p>Sage's Domäne ist <em>Mycel-Bibliothek</em>. Der Knopf lädt Modul 03 (Embedding, ~30 MB einmalig), erzeugt den 384-dim <code>domainVector</code> aus den Stamm-Kategorien und signiert die Spore. Die fertige <code>spore.json</code> kommt als Download. Committe sie nach <code>sbkim/spore.json</code> im Sage-Page-Repo.</p>
+          <p>Sage's Domäne ist <em>Mycel-Bibliothek</em>. Der Knopf lädt Modul 03 (Embedding, ~135 MB einmalig), erzeugt den 384-dim <code>domainVector</code> aus den Stamm-Kategorien und signiert die Spore. Die fertige <code>spore.json</code> kommt als Download. Committe sie nach <code>sbkim/spore.json</code> im Sage-Page-Repo.</p>
           <button class="sage-andock-btn" id="sage-andock-step2-btn" onclick="andockStep2Spore()" disabled>Spore erzeugen + herunterladen</button>
           <div class="sage-andock-output" id="sage-andock-step2-out"></div>
         </li>
@@ -4921,15 +4921,15 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
         var pct = Math.max(0, Math.min(100, Math.round(d.progress)));
         var file = d.file ? String(d.file).split('/').pop() : 'Modell';
         var bar = '█'.repeat(Math.round(pct / 5)) + '░'.repeat(20 - Math.round(pct / 5));
-        set('Embedding-Modell lädt … ' + bar + ' ' + pct + ' %  (' + file + ', ~30 MB einmalig)');
+        set('Embedding-Modell lädt … ' + bar + ' ' + pct + ' %  (' + file + ', ~135 MB einmalig)');
       }
     };
     window.addEventListener('sbkim:embedding-progress', onProg);
     try {
       set('Stelle Identität sicher (vorhandener Schlüssel → gleiche nodeId) …');
       await window.SbkimSpore.getOrCreateIdentity();
-      set('Lade Modul 03 (Embedding-Modell, ~30 MB einmalig) …');
-      await window.SbkimEmbedding.init();
+      set('Lade Modul 03 (Embedding-Modell, ~135 MB einmalig) …');
+      if (!(await window.SbkimEmbedding.ladeMitJa())) throw new Error('Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.');
       set('Erzeuge Domain-Vektor (384 floats) aus deiner Beschreibung …');
       var vec = await window.SbkimEmbedding.embedPassage(description);
       var arr = Array.from(vec);
@@ -5046,7 +5046,7 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
     btn.disabled = true;
     const step2out = document.getElementById('sage-andock-step2-out');
     if (step2out) step2out.classList.add('is-loading');   // pulsiert bis fertig/Fehler
-    setAndockOutput('sage-andock-step2-out', 'Lade Modul 03 (Embedding-Modell, ~30 MB) …');
+    setAndockOutput('sage-andock-step2-out', 'Lade Modul 03 (Embedding-Modell, ~135 MB) …');
     // Pflege 2026-05-28: Live-Fortschritt aus Modul 03 (sbkim:embedding-progress)
     // anzeigen, damit der ~30-MB-Download nicht wie ein Hänger wirkt.
     const onEmbProgress = (ev) => {
@@ -5056,14 +5056,14 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
         const pct = Math.max(0, Math.min(100, Math.round(d.progress)));
         const file = d.file ? String(d.file).split('/').pop() : 'Modell';
         const bar = '█'.repeat(Math.round(pct / 5)) + '░'.repeat(20 - Math.round(pct / 5));
-        setAndockOutput('sage-andock-step2-out', 'Embedding-Modell lädt … ' + bar + ' ' + pct + ' %  (' + file + ', ~30 MB einmalig)');
+        setAndockOutput('sage-andock-step2-out', 'Embedding-Modell lädt … ' + bar + ' ' + pct + ' %  (' + file + ', ~135 MB einmalig)');
       } else if (d.status === 'done' || d.status === 'ready') {
         setAndockOutput('sage-andock-step2-out', 'Embedding-Modell geladen — erzeuge Domain-Vektor …');
       }
     };
     window.addEventListener('sbkim:embedding-progress', onEmbProgress);
     try {
-      await window.SbkimEmbedding.init();
+      if (!(await window.SbkimEmbedding.ladeMitJa())) throw new Error('Sprachmodell nicht geladen — ohne Ja wird nichts heruntergeladen.');
       window.removeEventListener('sbkim:embedding-progress', onEmbProgress);
       if (step2out) step2out.classList.remove('is-loading');
       setAndockOutput('sage-andock-step2-out', 'Erzeuge Domain-Vektor (384 floats) …');
@@ -5307,7 +5307,7 @@ curl -s https://lausiklauskn-png.github.io/sage-protokol/status.json | jq .confi
   <!-- ============= SBKIM-MODULE (Sage als dritter Endknoten) ============= -->
   <!-- Volle init()-Kette aus Karte 09 § Schritt 2. Modul 03 wird lazy
        geladen (Andock-Wizard ruft `SbkimEmbedding.init()` erst auf Klaus'
-       Klick — ~30 MB Modell-Download nur wenn nötig). sbkim-init.js
+       Klick — ~135 MB Modell-Download nur wenn nötig). sbkim-init.js
        koordiniert die Kette mit fail-soft-Behandlung pro Modul. -->
   <script src="assets/sequenz.js"></script>
   <script>
