@@ -2166,6 +2166,9 @@
               });
               if (net !== netzBeimStart) return;          // vor dem Verpacken
               var inhalt = await netPacke(zettel, fragTagA);
+              // Letzte Abfrage direkt vor dem Senden: Unterschreiben dauert.
+              var nochOffen = await darfGeradeAntworten();
+              if (!nochOffen) { fragenBeiSperre++; return; }
               if (net !== netzBeimStart) return;          // unmittelbar vor dem Senden
               await relay.publish({
                 kind: NOSTR_KIND,
