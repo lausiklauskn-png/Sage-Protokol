@@ -44,6 +44,10 @@ keine Klartext-Antwort nach Netzwechsel; Bauregeln.
 ## 2026-12-26 · Modul 03: Fristen und Neustart des Rechenteils (Sage-Sitzung)
 - **Getan:** kein Aufruf bleibt offen, Ping nach Standby, einmal frisch laden, Modellkennung; Probe und Gegenprobe. **Offen:** unabhängige Prüfung (HS-WPP), Lauf mit echtem Modell, Merge.
 
+## 2026-12-23 · Modul 23: Netz-Code im Tresor der App (Sage-Sitzung)
+- **Getan:** `netzAblage` + Öffnen/Sperren, Umzug des Klartexts, Probe und Gegenprobe. **Offen:** Merge; Apps mit Tresor müssen es anschließen.
+
+
 ## 2026-12-23 · Modul 23: Sperre beim Antworten, Vorschlag Netz-Code (Sage-Sitzung)
 - **Getan:** `configure({ canAnswer })`, Probe und Gegenprobe; [Vorschlag](VORSCHLAG_NETZCODE_ABLAGE.md). **Offen:** Merge und Weg für den Code (Klaus).
 

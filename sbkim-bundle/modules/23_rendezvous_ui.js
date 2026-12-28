@@ -2308,6 +2308,15 @@
     }
     var sv = r.saveNetwork(setting);
     if (!sv.ok) { netzMeldung("✗ " + sv.reason); return Promise.resolve(sv); }
+    if (sv.written) {
+      return sv.written.then(function (w) {
+        if (!w.ok) { netzMeldung("✗ " + w.reason); return w; }
+        return netzAnwenden(r, sv);
+      });
+    }
+    return netzAnwenden(r, sv);
+  }
+  function netzAnwenden(r, sv) {
     netGrund = null;
     netzMeldung(T("… Netz-Code wird gelesen"));
     return r.applyNetwork(sv.setting).then(function (res) {
@@ -2779,6 +2788,12 @@
     var ausLink = null;
     try { ausLink = netzAusLink(String(global.location.hash || "")); } catch (_e) {}
     try { if (String(global.location.hash || "").indexOf(NETZ_LINK_MARKE) === 0) netzAdressePutzen(); } catch (_e) {}
+    // Liegt der Code im Tresor der App, erst dort lesen (entsperrt).
+    var auf = typeof r.openNetworkStore === "function" ? r.openNetworkStore() : null;
+    if (auf) auf.then(function () { netzWeiter(r, ausLink); }, function () { netzZeigen(); });
+    else netzWeiter(r, ausLink);
+  }
+  function netzWeiter(r, ausLink) {
     var st = r.readNetwork();
     if (st.present && st.ok) netzFelderFuellen(st.setting);
     var weiter;
