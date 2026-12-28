@@ -30,7 +30,7 @@ const FAELLE = [
   { was: "Rückfall auch, wenn schon HuggingFace scheiterte", trifft: "nur ein Versuch, kein Rückfall",
     alt: 'if (modelSource !== "local") throw err;', neu: "if (false) throw err;" },
   { was: "Lader werden nicht zurückgesetzt", trifft: "zweiter Worker gebaut",
-    alt: "        resetLoaders();\n        await loadModel();", neu: "        await loadModel();" },
+    alt: "        resetLoaders();\n        mine = generation;\n        await loadModel();", neu: "        mine = generation;\n        await loadModel();" },
   { was: "ganzer Speicher statt nur der Wurzel", trifft: "im eigenen Ordner bleiben HuggingFace und fremdes Modell",
     alt: "if (u.indexOf(base) === 0 && (await cache.delete(keys[i]))) n++;", neu: "if (await cache.delete(keys[i])) n++;" },
   { was: "Worker bekommt keine Standard-Wurzel", trifft: "Worker bekommt die Standard-Wurzel mit",
