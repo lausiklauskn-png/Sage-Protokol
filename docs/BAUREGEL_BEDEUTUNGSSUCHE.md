@@ -9,7 +9,7 @@ Tagebuch gehören nach Kimhub `forschung/`, nicht hierher.
 
 Vorbild im Code: `kern/suche/vektorspeicher.mjs` (Küchen-Kern), benutzt in `neu/sinn-lesen.mjs` von Mein
 Rezeptbuch und Mein Mixarium. Modulkarte: [`components/03_embedding.md`](components/03_embedding.md).
-**Modul 03** mit Fristen und Neustart ist auf Sage `main` (#1226, `75948e7`); die Apps ziehen
+**Modul 03** mit Fristen und Neustart ist auf Sage `main` (#1226, `75948e7`, `03_embedding.js` sha256 `49457b41…4dcc18`); die Apps ziehen
 `src/modules/03_embedding.js` byte-gleich nach.
 
 **Kernregel:** „bereit“ nur mit Zahl und nie bei leerem Index; Fehler nie still überspringen.
@@ -122,6 +122,20 @@ Mit Ablage wird die Datei per SHA-256 geprüft.
 | Gegenprobe je Riegel | jeder Fall rot mit dem Namen seiner Zusicherung |
 
 Im Rezeptbuch: `tests/smoke_neu_vektoren.mjs`, `test/kern-vektorspeicher.test.js`, `tests/gegenprobe_vektoren.mjs`.
+
+**Prüfablauf (a)–(f), Modul 03 gestellt:**
+
+| | gestellt | erwartet |
+|---|---|---|
+| (a) | `embedPassage` wirft immer | „n von m … konnten nicht gelesen werden“, kein „bereit“, „Erneut versuchen“ |
+| (b) | `embedPassage` / `embedQuery` hängen | nach 20 s Wachzeit Abbruch, Modul 03 vom Gerät neu; hängt es wieder und kam das Modell aus dem Ordner, Frage „Neu aus dem Netz laden (ca. 120 MB)?“; nie beim Start |
+| (c) | Neustart mit gespeicherten Vektoren | 0 Einbettungen, „bereit“ |
+| (d) | ein Eintrag geändert | genau 1 Einbettung |
+| (e) | andere Modellkennung | alle neu, mit Meldung |
+| (f) | Suche | endet spätestens nach 30 s Wachzeit mit Treffern oder Meldung |
+
+Zusammenspiel: Modul 03 hat eigene Fristen (ein Text rund 45 s Wachzeit). Die App-Frist ist kürzer und beendet den
+alten Rechenteil, bevor neu geladen wird; die abgebrochene Suche wiederholt die App.
 
 ## 8 · Apps mit Tresor oder Akten (Privatakte, Familienakte …)
 
