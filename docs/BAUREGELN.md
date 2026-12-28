@@ -113,6 +113,8 @@ Die Web-Apps unter `lausiklauskn-png.github.io` teilen sich **einen** Ursprung. 
 
 Vorbilder: Modul 22 `hardReloadApp` (Präfixliste), Sage `index.html` und `sbkim-demo/aktualisieren.js`. Stand der Apps: [`BEFUND_NEU_LADEN_2026-12-22.md`](BEFUND_NEU_LADEN_2026-12-22.md).
 
+**Netz und Inhalte:** [`BAUREGEL_NETZ_UND_INHALTE.md`](BAUREGEL_NETZ_UND_INHALTE.md).
+
 ## 6. Zustände
 
 - **Offener Pflicht-Schritt: rot mit „?“** („Backup?“), antippbar. Erst Erledigtes: grün mit ✓. Grau = Wahl oder Info.
@@ -144,6 +146,8 @@ Vorbilder: Modul 22 `hardReloadApp` (Präfixliste), Sage `index.html` und `sbkim
 - Zurück (Geste, Taste, Maus) geht einen Schritt in der App.
 
 *Herkunft: FA CSS Dialog-Block; WPP „Einstellungen im neuen Design“, „Unterblätter“; PA 0.9.59, `ANPASSUNGEN` A11.*
+
+**Rechtliches (2026-12-23, Entscheid des Betreibers laut HS5):** Impressum, Datenschutz, Haftungsausschluss und Lizenz stehen in Apps nur in den Einstellungen, ohne Fußzeile. Eine App, die eine andere in ihrem Fenster einbettet, muss deren Fußzeile abschalten können. Hinweise zur Sache (z. B. „Offenes Brett: andere können mitlesen“) sind davon nicht erfasst und bleiben sichtbar.
 
 ## 9. Fortschritt und Daten
 
@@ -186,7 +190,7 @@ Angaben der Hauptsitzungen und den Repos; hier nicht nachgemessen.
 | Originale | nie umschreiben, Änderungen als neue verknüpfte Fassung; gereinigt wird nur beim Weitergeben | WPP `docs/PDF-REIN.md`, `native/pro-pdf-rein.js` |
 | Ein Arbeitsplatz, zwei Fragen | Nutzer wählt nur den Speicher; fester Tresor- und Sicherungsordner je App; Freigaben erst zurückgeben, wenn nichts sie nutzt | WPP `docs/TRESORORDNER.md`; FA `lib/backup-ordner.ts`, `Freigaben.java` |
 | Sprache | Spracherkennung auf dem Gerät (Whisper) neben der des Geräts; eine Ablage `KI-Modelle` für alle Apps | [`BAUREGEL_WHISPER_ABLAGE.md`](BAUREGEL_WHISPER_ABLAGE.md); Mein-Rezeptbuch `kern/oberflaeche/spracherkennung.mjs`, `diktat.mjs`, `paket/android/SprachePlugin.java.vorlage`, `ModellAblagePlugin.java.vorlage` |
-| Bedeutungssuche | Kosinus nur als Rangfolge, Schwelle aus Messung; nichts still wegwerfen, der Rest steht unter „Weniger passend“ | Mein-Rezeptbuch `kern/suche/bedeutung.mjs`, `tools/sinn-messen.mjs`; [`LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md`](LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md) |
+| Bedeutungssuche | Kosinus nur als Rangfolge, Schwelle aus Messung; nichts still wegwerfen, der Rest steht unter „Weniger passend“ | [`BAUREGEL_BEDEUTUNGSSUCHE.md`](BAUREGEL_BEDEUTUNGSSUCHE.md); Mein-Rezeptbuch `kern/suche/bedeutung.mjs`, `tools/sinn-messen.mjs`; [`LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md`](LEHRE-EMBEDDING-MATCH-KALIBRIERUNG.md) |
 | Seitenleiste | verschiebbar (Langdruck/✥), ziehbar, rollt selbst, gemerkt | Mein-Rezeptbuch `neu/app.mjs`; Mein-Mixarium `neu/navi-seite.mjs`; Griff nach der FA; siehe § 12 |
 | Tresor-Ordner | eine Ablage für alle Apps, Sicherheitskopien | Mein-Rezeptbuch `kern/oberflaeche/tresorordner.mjs`, `TresorOrdnerPlugin.java.vorlage` |
 | Dateien in APK/Windows | ehrlich speichern, teilen, „Öffnen mit“; große Daten über eine Zwischendatei, nicht im Aufruf | Mein-Rezeptbuch `kern/oberflaeche/dateiausgabe.mjs`, `AppDateiPlugin.java.vorlage` |
