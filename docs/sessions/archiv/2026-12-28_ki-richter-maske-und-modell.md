@@ -7,31 +7,26 @@ KI-Richter nur verdeckt; Bauregeln für neue Apps; Masken-Feld in Pinnwand (#123
 Maske abschaltbar für Apps ohne Persönliches (#1227); Modul 03 Fristen und „nur vom Gerät“ (#1226, #1228, #1233);
 keine Klartext-Antwort nach Netzwechsel (#1232); Modul 05 nur mit Erlaubnis (#1230).
 
+## Stand am Ende (alles gemergt, auf Klaus' Ja)
+
+Kimboard #166 und #167; Sage #1222, #1223, #1224, #1234 (Nachprüfungs-Punkte 1–5 behoben), #1235.
+
 ## Offen
-- **Kimboard #167** (Entwurf): Nachzug von sage-protokol #1235 (auf main). **Bis zum Merge besteht die Lücke in Kimboard.**
-- **#1234** (Entwurf, nicht frei laut Nachprüfung durch HS-WPP, noch nicht bearbeitet):
-  1. „Mit dem Knotennetz verbinden“: `sbkim-init.js` ruft direkt `init()`.
-  2. Derselbe Knopf: `sbkim-bundle/sbkim-connect.js`, ebenso `sbkim-bundle-voll`.
-  3. Such-Widget, nur Internet angehakt: `computeQueryVec` läuft ohne Frage.
-  4. `queryLocalJudged` baut den Korpus vor der Prüfung (Modul 04).
-  5. `ladeMitJa`: `deviceRun` ist beim `init()` nach dem Ja noch gesetzt, es lädt nichts; zwei Aufrufe fragen zweimal.
-  - Dazu: `queryLocalMulti` liefert still `[]`; Antworten an andere Knoten (05, 23, 15) brauchen eine sichtbare Zeile;
-    Größenangabe auf rund 118 MB prüfen; `docs/discovery/nostr-test` und `mycelknoten.html` tragen altes Modul 03.
-  - Gewünschte Probe: jede Seite, jeder Knopf, Rückfragen mit Nein, jeder Abruf mitgeschnitten
-    (Vorbild BookLedgerPro `tests/smoke_abrufe.mjs`).
-- Entwürfe **#1222** (Rechtliches in den Einstellungen), **#1223** (Netz-Code im Tresor, ruht), **#1224** (Konflikt).
-- Maske: kein Antippen „darf stehen bleiben“.
-- Nichts am Gerät getestet.
-- Drei Gegenproben schon auf main nicht sauber: `gegenprobe_mycel_platz`, `gegenprobe_netz_ui`, `gegenprobe_sage_beschreibung`.
+- #1234 wurde **nach dem Nachbessern nicht noch einmal unabhängig geprüft**. Vor dem Verteilen nachprüfen (HS-WPP).
+- Browser-Probe `tests/smoke_abrufe_im_browser.mjs`: aussagekräftig nur für die Pinnwand (mit „Ja“ schlägt sie nur dort an).
+- Apps, die das Modell bisher beim ersten Suchen still luden, müssen `ladeMitJa()` oder `init()` rufen.
+- Antworten an andere Knoten ohne Modell: Modul 05 liefert weiter eine leere Liste ohne Hinweis.
+- Apps mit Tresor müssen `netzAblage` anschließen.
+- Größenangabe: Oberflächen nennen rund 135 MB (Modell 118 MB plus Tokenizer).
+- Maske: kein Antippen „darf stehen bleiben“. Nichts am Gerät getestet.
+- Drei Gegenproben schon länger nicht sauber: `gegenprobe_mycel_platz`, `gegenprobe_netz_ui`, `gegenprobe_sage_beschreibung`.
 
 ## Brief für die nächste Sitzung
 
 ```
 Du bist eine Sitzung in Sage-Protokol. Lies CLAUDE.md und
 docs/sessions/archiv/2026-12-28_ki-richter-maske-und-modell.md.
-Von origin/main abzweigen. Offen, in dieser Reihenfolge:
-1. Kimboard #167 (Masken-Liste, Ziffern): mergen.
-2. #1234 (kein Download ohne Ja): HS-WPP hat „nicht frei“ gemeldet, Punkte im Protokoll.
-3. Entwürfe #1222, #1223, #1224 entscheiden.
-Vor Merges Klaus fragen. Abstimmung mit HS-WPP (session_01PwFFS4hchjtc4RawoVT8K5).
+Von origin/main abzweigen. Offen: unabhängige Nachprüfung von #1234 vor dem
+Verteilen, Gerätetest des Masken-Felds, drei unsaubere Gegenproben.
+Abstimmung mit HS-WPP (session_01PwFFS4hchjtc4RawoVT8K5).
 ```
