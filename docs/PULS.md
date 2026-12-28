@@ -31,8 +31,22 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-28 — Bausitzung (von HS5): KI-Richter-Maske, Modul 03, Netz und Inhalte
+
+**Getan:** Maske vor dem KI-Richter und Masken-Feld (Pinnwand, Kimboard); Modul 03 Fristen und „nur vom Gerät“;
+keine Klartext-Antwort nach Netzwechsel; Bauregeln.
+**Offen:** Kimboard #167 (Nachzug Masken-Liste), #1234 (nicht frei), #1222–#1224. Kein Gerätetest.
+**Nächster Schritt:** Kimboard #167 mergen. Einzelheiten:
+[`Übergabe`](sessions/archiv/2026-12-28_ki-richter-maske-und-modell.md).
+
+---
+
 ## 2026-12-26 · Modul 03: Fristen und Neustart des Rechenteils (Sage-Sitzung)
 - **Getan:** kein Aufruf bleibt offen, Ping nach Standby, einmal frisch laden, Modellkennung; Probe und Gegenprobe. **Offen:** unabhängige Prüfung (HS-WPP), Lauf mit echtem Modell, Merge.
+
+## 2026-12-23 · Modul 23: Netz-Code im Tresor der App (Sage-Sitzung)
+- **Getan:** `netzAblage` + Öffnen/Sperren, Umzug des Klartexts, Probe und Gegenprobe. **Offen:** Merge; Apps mit Tresor müssen es anschließen.
+
 
 ## 2026-12-23 · Modul 23: Sperre beim Antworten, Vorschlag Netz-Code (Sage-Sitzung)
 - **Getan:** `configure({ canAnswer })`, Probe und Gegenprobe; [Vorschlag](VORSCHLAG_NETZCODE_ABLAGE.md). **Offen:** Merge und Weg für den Code (Klaus).
