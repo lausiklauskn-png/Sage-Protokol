@@ -31,6 +31,9 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-26 · Modul 03: Fristen und Neustart des Rechenteils (Sage-Sitzung)
+- **Getan:** kein Aufruf bleibt offen, Ping nach Standby, einmal frisch laden, Modellkennung; Probe und Gegenprobe. **Offen:** unabhängige Prüfung (HS-WPP), Lauf mit echtem Modell, Merge.
+
 ## 2026-12-23 · Modul 23: Sperre beim Antworten, Vorschlag Netz-Code (Sage-Sitzung)
 - **Getan:** `configure({ canAnswer })`, Probe und Gegenprobe; [Vorschlag](VORSCHLAG_NETZCODE_ABLAGE.md). **Offen:** Merge und Weg für den Code (Klaus).
 
