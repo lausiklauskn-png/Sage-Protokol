@@ -195,6 +195,8 @@ async function run() {
   const relay = makeMockRelay();
   SbkimAnastomose._setNostrRelayClient(relay);
   SbkimAnastomose._clearNostrSeen();
+  // Antworten nur mit ausdrücklicher Erlaubnis (BAUREGEL_NETZ_UND_INHALTE).
+  SbkimAnastomose.configure({ canAnswer: () => true });
   await SbkimAnastomose.listenNostr();
   record("Probe 1 — nostrQueryListening nach listenNostr", "true",
          String(SbkimAnastomose._meta.nostrQueryListening), SbkimAnastomose._meta.nostrQueryListening === true);
@@ -244,6 +246,36 @@ async function run() {
   const hasKuchen = got.some((r) => r.anchorId === "a-kuchen");
   record("Probe 2 — Schoko-Eintrag (unter Schwelle 0.80) NICHT in Treffern",
          "nicht enthalten", hasKuchen ? "fälschlich da" : "korrekt raus", hasKuchen === false);
+
+  // ── Probe 7: die Erlaubnis ──
+  let nr = 0, suchen = 0;
+  const echtSuchen = SbkimMatch.queryLocal;
+  async function fragen(erlaubnis, beimSuchen) {
+    SbkimAnastomose.configure({ canAnswer: erlaubnis });
+    const nonce = "nonce-erlaubnis-" + (++nr);
+    let antworten = 0;
+    const ab = relay.subscribe({ kinds: [1], "#t": ["sbkim-query-reply"], "#d": [FAKE_ASKER] },
+      (ev) => { const x = (ev.tags || []).find((t) => t[0] === "x"); if (x && x[1] === nonce) antworten++; });
+    SbkimMatch.queryLocal = async (...a) => { suchen++; const r = await echtSuchen(...a); if (beimSuchen) beimSuchen(); return r; };
+    await relay.publish({ kind: 1, created_at: Math.floor(Date.now() / 1000),
+      tags: [["t", "sbkim-query"], ["d", mainNodeId], ["x", nonce]],
+      content: JSON.stringify({ type: "sbkim-query", fromNodeId: FAKE_ASKER, toNodeId: mainNodeId,
+        text: "Hausmittel gegen Wespen", k: 5, nonce, protocolVersion: "0.1", timestamp: new Date().toISOString() }) });
+    await sleep(RUHE_MS);
+    ab(); SbkimMatch.queryLocal = echtSuchen;
+    return antworten;
+  }
+  for (const [name, fn] of [["ohne Angabe", null], ["nein", () => false], ["kein echtes true", () => "ja"], ["Fehler", () => { throw new Error("x"); }]]) {
+    suchen = 0;
+    const n = await fragen(fn);
+    record("Probe 7 — " + name + ": keine Antwort, keine Suche", "0/0", n + "/" + suchen, n === 0 && suchen === 0);
+  }
+  let offen = true;
+  const gesperrt = await fragen(() => offen, () => { offen = false; });
+  record("Probe 7 — während der Suche gesperrt: nichts geht hinaus", "0", String(gesperrt), gesperrt === 0);
+  const erlaubt = await fragen(async () => true);
+  record("Probe 7 — erlaubt (auch als Zusage): eine Antwort", "1", String(erlaubt), erlaubt === 1);
+  SbkimAnastomose.configure({ canAnswer: () => true });
 
   // ── Probe 3: Sender-Pfad — queryNostr publiziert Frage + empfängt Antwort ──
   // Ziel ist ein fremder Knoten; ein manueller Responder am Relais antwortet.

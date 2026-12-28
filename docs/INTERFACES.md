@@ -1611,6 +1611,8 @@ Bietet (öffentlich):
   receiveHandshake(incomingRequest: HandshakeRequest)          → Promise<HandshakeResponse>
   listSiblings()                                               → Promise<Array<{ nodeId, domain, since, pubKey }>>
   forgetSibling(nodeId: string)                                → Promise<void>
+  configure({ canAnswer })                 // (2026-12-28) Relais-FRAGEN nur beantworten, wenn fn → true;
+                                           // geprüft vor der Suche und vor dem Senden. Ohne Angabe: Schweigen.
   listenNostr()                                                → Promise<void>
     // Stufe 2 (2026-06-27, additiv). Startet den Empfänger für den Nostr-
     // Relais-Transport (Empfangsmodus: NUR auf explizite Betreiber-Aktion,
