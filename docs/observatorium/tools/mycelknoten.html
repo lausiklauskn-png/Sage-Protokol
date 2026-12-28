@@ -207,6 +207,35 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
  *   all(name) -> Promise<Array<{key, value}>>
  *   clear(name) -> Promise<void>
  *   ensureStore(name) -> Promise<void>   (Bau 01.Y; sync InvalidStoreNameError bei Pattern-Verstoß; async EnsureStoreError bei Bump-Fehler)
+ *   migrateIdentityFrom(oldDbName) -> Promise<Summary>   (Härtung 2026-07-11; kopiert Identitäts-Stores fehlend-only aus fremder DB in die aktive; fail-soft)
+ *
+ * Härtung „Identitäts-Isolierung" (2026-07-11) — zwei additive Eingriffe im
+ *   Speicher-Fundament, DB_VERSION UNBERÜHRT (kein Schema-Bruch):
+ *   (1) init({dbSuffix}) Re-Point: ein Folge-init mit ABWEICHENDEM Suffix wird
+ *       nicht mehr blind mit InvalidDbSuffixError abgewiesen. Ist die bereits
+ *       offene DB identitäts-LEER (Store sbkim_keys count 0 — typisch, wenn ein
+ *       früher suffix-loser init() den geteilten Topf `sbkim` aufmachte, bevor
+ *       der Andocker den Suffix setzen konnte), schließt Modul 01 die
+ *       Verbindung sauber und öffnet sie mit dem gewünschten Suffix neu
+ *       (sicheres Re-Point, nichts verloren, Kollision im geteilten Topf
+ *       vermieden). Trägt sie schon Identität ODER ist die Probe unsicher →
+ *       weiter fail-fast (Migration ist ein eigener, ausdrücklicher Schritt).
+ *       Verhalten bei gleichem/keinem Suffix byte-gleich.
+ *   (2) migrateIdentityFrom(oldDbName): holt eine im geteilten Topf gelandete
+ *       Identität in die eigene Schublade `sbkim_<suffix>` (raw get→put, nur
+ *       fehlende Schlüssel — kein Überschreiben). Identität isoliert UND
+ *       behalten. Aufrufer: Modul 23 repairAndReconnect / ensureIdentity.
+ *
+ * Härtung „Öffnen-Wettlauf" (2026-12-28), auch über zwei Fenster:
+ *   (1) Während ensureStore die Version hebt, warten init/get/put/… auf die
+ *       neue Verbindung, statt mit der alten Nummer zu öffnen.
+ *   (2) VersionError beim Öffnen oder Heben (ein anderes Fenster war
+ *       schneller): neu nachsehen und noch einmal, höchstens MAX_VERSUCHE.
+ *       Ein gescheitertes Öffnen bleibt nicht für die ganze Sitzung stehen.
+ *   (3) ensureStore prüft am Ende, ob der Store wirklich da ist.
+ *   (4) Die frisch angelegte leere DB wird nicht mehr gelöscht; ein anderes
+ *       Fenster könnte sie inzwischen benutzen.
+ *   (5) update(store, key, fn): lesen und schreiben in EINER Transaktion.
  *
  * Self-check: emits a console.info line on script load. See INTERFACES.md
  * and docs/components/01_storage.md for the binding spec.
@@ -214,10 +243,39 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
 (function (global) {
   "use strict";
 
-  var DB_NAME_DEFAULT = "sbkim";
+  // Härtung „Identitäts-Isolierung — Doppel-Laden + globales App-Suffix"
+  // (2026-07-11, Auslöser Klaus' Live-Sichttest): mehrere SBKIM-PWAs teilen sich
+  // EINE GitHub-Pages-Origin (ein DB-Name-Raum). Zwei Wege ließen Apps in den
+  // GETEILTEN Topf `sbkim` schreiben statt in ihre eigene Schublade
+  // `sbkim_<suffix>` — mit der Folge, dass Apps sich gegenseitig die Identität
+  // „klauten" (last-writer-wins):
+  //   (A) Doppel-Laden: lädt eine Seite dieses Modul ein ZWEITES Mal (z.B. ein
+  //       Lampen-/Siegel-Loader, der web/tools/* nachzieht), lief die IIFE erneut
+  //       und SETZTE den State ZURÜCK (dbNameInUse -> Default) — der zuvor
+  //       gesetzte dbSuffix ging verloren. Guard unten: zweites Laden = No-Op.
+  //   (B) Reihenfolge: öffnete irgendein Modul den Storage, BEVOR init({dbSuffix})
+  //       lief, wurde der Default `sbkim` geöffnet. Fix: der Default-DB-Name kommt
+  //       jetzt aus dem globalen App-Suffix `window.SBKIM_DB_SUFFIX` (von der App
+  //       ganz früh gesetzt) — so landet JEDER Storage-Zugriff in der eigenen
+  //       Schublade, unabhängig von der init-Reihenfolge und selbst nach Reset.
+  // Beide Teile sind additiv + rückwärtskompatibel: ohne `SBKIM_DB_SUFFIX` bleibt
+  // der Default `sbkim` (altes Verhalten); explizites init({dbSuffix}) wirkt wie bisher.
+  if (global.SbkimStorage) return; // (A) idempotent: bereits geladen -> nichts zurücksetzen
+
+  // (B) Default-DB-Name aus globalem App-Suffix (überlebt Reset, reihenfolge-unabhängig).
+  var _appSuffix = (global && typeof global.SBKIM_DB_SUFFIX === "string" &&
+                    /^[a-z0-9_-]+$/.test(global.SBKIM_DB_SUFFIX)) ? global.SBKIM_DB_SUFFIX : null;
+  var DB_NAME_DEFAULT = _appSuffix ? ("sbkim_" + _appSuffix) : "sbkim";
   var DB_VERSION = 4;
   var SBKIM_STORE_PREFIX = "sbkim_";
   var DB_SUFFIX_PATTERN = /^[a-z0-9_-]+$/;
+
+  // Härtung „Identitäts-Isolierung" (2026-07-11): der Store, in dem die
+  // SBKIM-Identität (privater/öffentlicher Schlüssel pro Slot) liegt. Anker
+  // für die Identitäts-Leer-Probe im dbSuffix-Re-Point (init) und für die
+  // Migration (migrateIdentityFrom). Modul 01 kennt die Identität NICHT
+  // inhaltlich — es prüft nur, ob dieser Store leer ist (count 0).
+  var IDENTITY_KEYS_STORE = "sbkim_keys";
 
   // Bau 01.Y (2026-05-19): Modul-01-Pattern für ensureStore-Namen.
   // Strenger als DB_SUFFIX_PATTERN: Store-Namen tragen den sbkim_-Präfix
@@ -335,7 +393,30 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     // Never deleteObjectStore here without an explicit spec update.
   }
 
+  // Öffnen-Wettlauf (2026-12-28): so oft wird nach einem VersionError oder einer
+  // gerade geschlossenen Verbindung neu angesetzt; so lange darf ein anderes
+  // Fenster brauchen, um seine Verbindung zu schließen.
+  var MAX_VERSUCHE = 20;
+  var BLOCKED_WARTE_MS = 5000;
+
+  function pause(nr) {
+    // Zufall, damit zwei Fenster nicht im Gleichschritt bleiben.
+    return new Promise(function (resolve) {
+      setTimeout(resolve, Math.floor(Math.random() * 20 * Math.min(nr, 10)));
+    });
+  }
+  function isVersionRace(err) {
+    var c = err && (err.cause || err);
+    return !!(c && c.name === "VersionError");
+  }
+  // „blocked" heißt nur: ein anderes Fenster hat noch nicht geschlossen. Die
+  // Anfrage läuft weiter; erst nach der Wartezeit wird aufgegeben.
+  function giveUpWhenBlocked(req, giveUp) {
+    req.onblocked = function () { setTimeout(giveUp, BLOCKED_WARTE_MS); };
+  }
+
   var dbPromise = null;
+  var bumpRunning = false;   // ensureStore hebt gerade die Version
   var dbNameInUse = DB_NAME_DEFAULT;
   // currentDb (Bau 01.Y 2026-05-19): sync-lesbarer Anker auf die aktuelle
   // IDBDatabase-Verbindung. Wird in req.onsuccess (init) und in
@@ -343,6 +424,19 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   // zurückgesetzt. Trägt _meta.dbVersion als Live-Zustand (statt der
   // Build-Konstante DB_VERSION).
   var currentDb = null;
+  // A14-Härtung „ensureStore-Race" (2026-07-11): serieller Anker für die
+  // Versions-Bump-Kette. Zwei GLEICHZEITIGE ensureStore-Aufrufe (z.B. Modul
+  // 05 `ensureSlotStores` neben Modul 07 Apoptose im selben Tick) lasen
+  // beide dasselbe `db.version` und errechneten beide `db.version + 1` →
+  // beide `indexedDB.open(name, N)`. Der zweite Open trifft die schon auf N
+  // gehobene DB, feuert KEIN `onupgradeneeded`, resolved aber trotzdem —
+  // sein Store wird nie angelegt, KNOWN_STORES behauptet ihn dennoch, und
+  // der nächste Zugriff wirft „NotFoundError: One of the specified object
+  // stores was not found". `ensureChain` reiht jeden Bump strikt hinter den
+  // vorigen, sodass jeder Aufruf ein FRISCHES `db.version` sieht (Idempotenz-
+  // Check + korrekter nächster Bump). Rein interne Serialisierung — die
+  // öffentliche `ensureStore`-Signatur (Promise<void>) bleibt unberührt.
+  var ensureChain = Promise.resolve();
   // navigator.storage.persist()-Status nach init. Werte:
   //   null  — vor init / API nicht verfügbar / persist() rejected (fail-soft)
   //   true  — Browser hat den Speicher als persistent markiert
@@ -456,23 +550,155 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     }
     if (dbPromise) {
       // Idempotenz: zweite init()-Aufrufe geben die gleiche DB-Promise zurück.
-      // Konflikt-Wurf nur, wenn der Folge-Aufruf EXPLIZIT einen abweichenden
+      // Konflikt-Fall nur, wenn der Folge-Aufruf EXPLIZIT einen abweichenden
       // dbSuffix mitgibt — sonst (ohne Optionen, Module 05/06/07/00 rufen so
       // intern nach) bleibt der zuerst gesetzte DB-Name aktiv. Wer den
-      // PWA-Suffix setzen will, muss zuerst kommen — das ist genau der
-      // Andocker-Pfad in Karte 09 Schritt 4.
+      // PWA-Suffix setzen will, sollte zuerst kommen — das ist der Andocker-
+      // Pfad in Karte 09 Schritt 4.
+      //
+      // Härtung „Identitäts-Isolierung" (2026-07-11): ein abweichender
+      // dbSuffix wird nicht mehr blind abgewiesen. War die zuerst geöffnete
+      // DB identitäts-LEER (typisch: ein früher init() ohne Suffix hat den
+      // geteilten Topf `sbkim` aufgemacht, bevor der Andocker den Suffix
+      // setzen konnte), re-pointen wir sicher auf den gewünschten Suffix —
+      // nichts geht verloren, die Kollision im geteilten Topf wird
+      // vermieden. Trägt die offene DB schon eine Identität ODER ist die
+      // Probe unsicher, bleibt es beim fail-fast (Migration ist der
+      // ausdrückliche Schritt migrateIdentityFrom, nicht init()).
       if (explicitSuffix !== null && explicitSuffix !== dbNameInUse) {
-        return Promise.reject(makeError(
-          "InvalidDbSuffixError",
-          "Storage.init bereits mit DB-Namen '" + dbNameInUse +
-            "' geoeffnet — Folgeaufruf mit '" + explicitSuffix +
-            "' wuerde stillschweigend ignoriert. dbSuffix muss beim ERSTEN init-Aufruf gesetzt werden.",
-        ));
+        return repointOrReject(explicitSuffix);
       }
       return dbPromise;
     }
-    dbNameInUse = explicitSuffix !== null ? explicitSuffix : DB_NAME_DEFAULT;
-    dbPromise = new Promise(function (resolve, reject) {
+    // Ohne Angabe bleibt der zuletzt gesetzte Name (anfangs DB_NAME_DEFAULT):
+    // nach einem Schließen darf ein init() ohne Suffix nicht im geteilten Topf landen.
+    return openWithName(explicitSuffix !== null ? explicitSuffix : dbNameInUse);
+  }
+
+  // Härtung „Identitäts-Isolierung" (2026-07-11): probt die AKTUELL offene
+  // Verbindung read-only, ob sie eine Identität trägt (nicht-leerer Store
+  // sbkim_keys). Resolves "empty" | "has" | "uncertain". Rein lesend,
+  // fail-soft: keine Verbindung / kein Identitäts-Store / jeder Fehler →
+  // "uncertain" bzw. "empty" (fehlender Store = keine Identität). Kein
+  // Seiteneffekt, kein Versions-Bump.
+  function probeCurrentDbIdentity() {
+    return new Promise(function (resolve) {
+      var db = currentDb;
+      if (!db) return resolve("uncertain");
+      var contains;
+      try {
+        contains = db.objectStoreNames && db.objectStoreNames.contains(IDENTITY_KEYS_STORE);
+      } catch (_e) { return resolve("uncertain"); }
+      if (!contains) return resolve("empty"); // kein Identitäts-Store → keine Identität
+      var req;
+      try {
+        var tx = db.transaction(IDENTITY_KEYS_STORE, "readonly");
+        req = tx.objectStore(IDENTITY_KEYS_STORE).count();
+      } catch (_e) { return resolve("uncertain"); }
+      req.onsuccess = function () {
+        resolve((typeof req.result === "number" && req.result > 0) ? "has" : "empty");
+      };
+      req.onerror = function () { resolve("uncertain"); };
+    });
+  }
+
+  // Härtung „Löschen nur bei zweifelsfreier Leere" (2026-07-30, Auslöser:
+  // Klaus' Über-Nacht-Identitätsverlust). Vor JEDEM Selbst-Heilungs-Löschen
+  // eine ZWEITE, UNABHÄNGIGE Probe. Grund: die Store-Liste der ersten Probe
+  // kann unvollständig sein, wenn ein ANDERES Fenster derselben Origin gerade
+  // einen Schema-Umbau fährt (`objectStoreNames` ist während einer
+  // versionchange-Transaktion transient). Ein Fehlurteil ist hier NICHT
+  // harmlos: `indexedDB.deleteDatabase()` lässt sich NICHT zurücknehmen — bei
+  // `onblocked` (ein anderes Fenster hält die DB) bleibt die Löschung im
+  // Browser VORGEMERKT und greift, sobald die letzte Verbindung fällt
+  // (typisch: der Tab schläft über Nacht ein). Genau so verschwand eine
+  // Identität, ohne dass je ein Fehler sichtbar wurde. Regel deshalb:
+  // **im Zweifel NICHT löschen** — Löschen ist unumkehrbar, ein ehrlicher
+  // Fehler ist reparierbar.
+  //
+  // Resolves `true` NUR, wenn der Identitäts-Store zweifelsfrei fehlt. Jede
+  // Unklarheit (Öffnen scheitert, blockiert, Store doch vorhanden) → `false`.
+  function confirmIdentityStoreMissing(name) {
+    return new Promise(function (resolve) {
+      var req;
+      try { req = indexedDB.open(name); } catch (_e) { return resolve(false); }
+      var settled = false;
+      function finish(value, db) {
+        if (settled) return;
+        settled = true;
+        if (db) { try { db.close(); } catch (_e) {} }
+        resolve(value);
+      }
+      // Blockiert = ein anderes Fenster hält die DB → NIE löschen.
+      req.onblocked = function () { finish(false, null); };
+      req.onerror = function () { finish(false, null); };
+      req.onsuccess = function () {
+        var db = req.result;
+        var contains;
+        try {
+          contains = !!(db.objectStoreNames && db.objectStoreNames.contains(IDENTITY_KEYS_STORE));
+        } catch (_e) { return finish(false, db); }
+        // Store vorhanden → die erste Probe hat sich geirrt (Race) → NICHT löschen.
+        finish(!contains, db);
+      };
+    });
+  }
+
+  // Härtung „Identitäts-Isolierung" (2026-07-11): behandelt einen Folge-
+  // init({dbSuffix}) mit ABWEICHENDEM Namen. Ist die offene DB identitäts-
+  // leer → sicheres Re-Point (alte Verbindung schließen, State zurücksetzen,
+  // mit neuem Suffix neu öffnen). Sonst (Identität vorhanden / Probe
+  // unsicher) → fail-fast wie bisher (InvalidDbSuffixError).
+  function repointOrReject(explicitSuffix) {
+    if (bumpRunning) {
+      return dbPromise.then(function () { return init({ dbSuffix: explicitSuffix.slice(SBKIM_STORE_PREFIX.length) }); });
+    }
+    var priorDb = currentDb;
+    var priorPromise = dbPromise;
+    var rejectMsg = "Storage.init bereits mit DB-Namen '" + dbNameInUse +
+      "' geoeffnet — Folgeaufruf mit '" + explicitSuffix +
+      "' wuerde stillschweigend ignoriert. dbSuffix muss beim ERSTEN init-Aufruf gesetzt werden.";
+    return probeCurrentDbIdentity().then(function (state) {
+      if (state !== "empty") {
+        // Trägt Identität oder unsicher → fail-safe: nicht re-pointen.
+        return Promise.reject(makeError("InvalidDbSuffixError", rejectMsg));
+      }
+      // Race-Schutz: zwischen Probe und Re-Point könnte ein paralleler
+      // Aufruf die Verbindung/den Namen ausgetauscht haben.
+      if (dbPromise !== priorPromise) {
+        if (explicitSuffix === dbNameInUse) return dbPromise; // schon re-gepointet
+        return Promise.reject(makeError("InvalidDbSuffixError", rejectMsg));
+      }
+      var closeP = priorDb ? closeConnectionAndWait(priorDb) : Promise.resolve();
+      return closeP.then(function () {
+        if (currentDb === priorDb) currentDb = null;
+        dbPromise = null;
+        return openWithName(explicitSuffix);
+      });
+    });
+  }
+
+  // Öffnet die DB unter dem gegebenen Namen und setzt dbNameInUse/dbPromise.
+  // Ausgegliedert aus init() (Härtung 2026-07-11), damit der Initial-Pfad und
+  // der Re-Point-Pfad denselben Open-Körper teilen.
+  function openWithName(effectiveName) {
+    dbNameInUse = effectiveName;
+    var opening = openWithRetry(effectiveName, 1);
+    dbPromise = opening;
+    // Gescheitert? Der nächste Aufruf darf es neu versuchen.
+    opening.then(null, function () { if (dbPromise === opening) dbPromise = null; });
+    return opening;
+  }
+
+  function openWithRetry(name, nr) {
+    return openOnce(name).then(null, function (err) {
+      if (!isVersionRace(err) || nr >= MAX_VERSUCHE) throw err;
+      return pause(nr).then(function () { return openWithRetry(name, nr + 1); });
+    });
+  }
+
+  function openOnce(name) {
+    return new Promise(function (resolve, reject) {
       if (typeof indexedDB === "undefined" || indexedDB === null) {
         reject(makeError(
           "StorageUnavailableError",
@@ -496,7 +722,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       // Tafel-Evolutions-konform: die Brief-02.Y-Tafel „KEIN
       // Modul-01-Eingriff" war scope-disziplin; diese Pflege ist die
       // explizite Folge-Sitzung (PR #106 Brief gemerged, eigener PR).
-      openProbe(dbNameInUse).then(function (probeResult) {
+      openProbe(name).then(function (probeResult) {
         var probedDb = probeResult.db;
         var wasCreated = probeResult.wasCreated;
         var existingVersion = probedDb ? probedDb.version : 0;
@@ -529,6 +755,52 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
           // Quirk).
           closeConnectionAndWait(probedDb).then(function () {
             if (missing.length > 0) {
+              // Härtung „Selbst-Heilung identitäts-leerer Schrott-DB"
+              // (2026-07-11): Fehlt der Identitäts-Store sbkim_keys unter den
+              // Pflicht-Stores, kann diese DB KEINE Identität tragen (die liegt
+              // genau dort). Eine solche versioniert-aber-store-lose DB entsteht
+              // als Rest eines abgebrochenen Aufbaus bzw. eines openProbe-Bump-
+              // Race auf der geteilten GitHub-Pages-Origin (mehrere PWAs, ein
+              // DB-Name). Sie ist GEFAHRLOS neu aufbaubar — es geht nichts
+              // verloren, weil nichts Persistentes drin ist. Genau dieser Fall
+              // ließ bisher die „Aufräumen & neu anmelden"-Rettung (Modus B) mit
+              // „Pflicht-Stores fehlen (v=…)" abbrechen. Wir heilen ihn jetzt:
+              // DB löschen, frisch unter DB_VERSION mit Pflicht-Stores öffnen.
+              //
+              // NUR wenn der Identitäts-Store fehlt (nachweislich keine
+              // Identität). Ist sbkim_keys vorhanden und nur ein ANDERER
+              // Pflicht-Store fehlt, könnte eine Identität existieren → dann
+              // bleibt es beim fail-fast (kein stiller Datenverlust, Klaus'
+              // ausdrückliche „ich repariere nicht"-Regel gilt weiter).
+              //
+              // Härtung 2026-07-30 (Klaus' Über-Nacht-Identitätsverlust): das
+              // Urteil „identitäts-leer" wird durch eine ZWEITE, unabhängige
+              // Probe BESTÄTIGT, bevor gelöscht wird. Ein Race mit einem
+              // anderen Fenster kann die Store-Liste transient unvollständig
+              // zeigen; ein `deleteDatabase()` ist unumkehrbar und wirkt bei
+              // `onblocked` sogar VERZÖGERT (vorgemerkt bis die letzte
+              // Verbindung fällt). Widerspricht die zweite Probe → NICHT
+              // löschen, sondern ehrlich melden.
+              if (missing.indexOf(IDENTITY_KEYS_STORE) !== -1) {
+                confirmIdentityStoreMissing(name).then(function (reallyMissing) {
+                  if (!reallyMissing) {
+                    reject(makeError(
+                      "StorageOpenError",
+                      "Selbst-Heilung abgebrochen: die erste Probe meldete den Identitaets-Store '" +
+                        IDENTITY_KEYS_STORE + "' als fehlend, die Gegenprobe widerspricht " +
+                        "(anderes Fenster haelt die DB oder Schema-Umbau laeuft). Es wird NICHT " +
+                        "geloescht — Loeschen ist unumkehrbar. Bitte alle weiteren Fenster dieser " +
+                        "App schliessen und neu laden.",
+                    ));
+                    return;
+                  }
+                  // Zweifelsfrei leer → gefahrlos neu aufbaubar.
+                  deleteDb(name).then(function () {
+                    openFreshAtDbVersion(name, resolve, reject);
+                  }, reject);   // Härtung: fehlte — eine blockierte Loeschung liess die Kette still sterben.
+                }, reject);
+                return;
+              }
               reject(makeError(
                 "StorageOpenError",
                 "Pflicht-Stores fehlen in existing DB (v=" + existingVersion + "): " +
@@ -540,7 +812,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
             }
 
             // Re-Open mit existing Version, KEIN onupgradeneeded.
-            openExact(dbNameInUse, existingVersion).then(function (db) {
+            openExact(name, existingVersion).then(function (db) {
               currentDb = db;
               attachVersionChangeHandler(db);
               requestStoragePersist().then(function () { resolve(db); });
@@ -564,69 +836,74 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
           : Promise.resolve();
 
         closePromise.then(function () {
-        // Wenn die DB von openProbe versehentlich angelegt wurde, vor
-        // dem Initial-Open sofort löschen — sonst würde
-        // indexedDB.open(name, DB_VERSION) mit oldVersion=1
-        // starten und applyMigration(db, 1) wird im Loop nicht
-        // gerufen (Loop startet bei v=2). Pflicht-Stores aus v=1
-        // wären dann nie angelegt.
-        var preInitial = wasCreated ? deleteDb(dbNameInUse) : Promise.resolve();
-
-        preInitial.then(function () {
-          var req;
-          try {
-            req = indexedDB.open(dbNameInUse, DB_VERSION);
-          } catch (err) {
-            reject(makeError(
-              "StorageOpenError",
-              "IndexedDB.open() warf synchron: " + (err && err.message),
-              err,
-            ));
-            return;
-          }
-          req.onupgradeneeded = function (ev) {
-            var db = req.result;
-            var oldV = ev.oldVersion || 0;
-            var newV = ev.newVersion || DB_VERSION;
-            for (var v = oldV + 1; v <= newV; v++) {
-              applyMigration(db, v);
-            }
-          };
-          req.onsuccess = function () {
-            var db = req.result;
-            currentDb = db;
-            // Bau 01.Y (2026-05-19): fail-soft onversionchange-Handler
-            // installieren, damit ein späterer ensureStore-Bump (oder ein
-            // Bump aus einem anderen Tab) unsere Verbindung sauber schließen
-            // kann statt in onblocked zu hängen.
-            attachVersionChangeHandler(db);
-            // Pflege Storage-Persist (2026-05-16): persist()-Bitte nach
-            // erfolgreichem DB-Open, fail-soft. requestStoragePersist
-            // resolved IMMER (kein Throw, kein Reject) — Knoten bleibt
-            // lauffähig auch bei Verweigerung oder fehlender API.
-            requestStoragePersist().then(function () {
-              resolve(db);
-            });
-          };
-          req.onerror = function () {
-            var err = req.error;
-            reject(makeError(
-              "StorageOpenError",
-              "IndexedDB-Open scheiterte: " + (err && err.message),
-              err,
-            ));
-          };
-          req.onblocked = function () {
-            reject(makeError(
-              "StorageOpenError",
-              "IndexedDB-Open blockiert (andere Tabs der App offen?).",
-            ));
-          };
-        }, reject);
+          // Eine von openProbe angelegte leere DB (Version 1) bleibt stehen:
+          // openFreshAtDbVersion legt alle fehlenden Pflicht-Stores an. Gelöscht
+          // wird sie nicht — ein anderes Fenster kann sie inzwischen benutzen.
+          openFreshAtDbVersion(name, resolve, reject);
         });
       }, reject);
     });
-    return dbPromise;
+  }
+
+  // Öffnet die DB frisch unter DB_VERSION; onupgradeneeded legt die
+  // Pflicht-Stores via applyMigration an (oldVersion=0 → newVersion=DB_VERSION).
+  // Ausgegliedert (Härtung „Selbst-Heilung", 2026-07-11), damit der reguläre
+  // Initial-Pfad UND der Selbst-Heilungs-Pfad (identitäts-leere Schrott-DB)
+  // denselben Open-Körper teilen. `resolve`/`reject` sind die der
+  // init()-dbPromise. Die Migration läuft immer ab Version 1: sie legt nur an, was
+  // fehlt, und eine leere DB der Version 1 bekommt so auch die ersten Stores.
+  function openFreshAtDbVersion(name, resolve, reject) {
+    var req;
+    try {
+      req = indexedDB.open(name, DB_VERSION);
+    } catch (err) {
+      reject(makeError(
+        "StorageOpenError",
+        "IndexedDB.open() warf synchron: " + (err && err.message),
+        err,
+      ));
+      return;
+    }
+    req.onupgradeneeded = function (ev) {
+      var db = req.result;
+      var newV = ev.newVersion || DB_VERSION;
+      for (var v = 1; v <= newV; v++) {
+        applyMigration(db, v);
+      }
+    };
+    var gaveUp = false;
+    req.onsuccess = function () {
+      var db = req.result;
+      if (gaveUp) { try { db.close(); } catch (_e) { /* nb */ } return; }
+      currentDb = db;
+      // Bau 01.Y (2026-05-19): fail-soft onversionchange-Handler
+      // installieren, damit ein späterer ensureStore-Bump (oder ein
+      // Bump aus einem anderen Tab) unsere Verbindung sauber schließen
+      // kann statt in onblocked zu hängen.
+      attachVersionChangeHandler(db);
+      // Pflege Storage-Persist (2026-05-16): persist()-Bitte nach
+      // erfolgreichem DB-Open, fail-soft. requestStoragePersist
+      // resolved IMMER (kein Throw, kein Reject) — Knoten bleibt
+      // lauffähig auch bei Verweigerung oder fehlender API.
+      requestStoragePersist().then(function () {
+        resolve(db);
+      });
+    };
+    req.onerror = function () {
+      var err = req.error;
+      reject(makeError(
+        "StorageOpenError",
+        "IndexedDB-Open scheiterte: " + (err && err.message),
+        err,
+      ));
+    };
+    giveUpWhenBlocked(req, function () {
+      gaveUp = true;
+      reject(makeError(
+        "StorageOpenError",
+        "IndexedDB-Open blockiert (andere Tabs der App offen?).",
+      ));
+    });
   }
 
   // Pflege „init() versions-fail-soft" (2026-05-19): Probe-Open ohne
@@ -636,10 +913,8 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   // DB mit Version 1 an, falls sie nicht existiert; onupgradeneeded
   // feuert dann mit oldVersion=0). Der Aufrufer (init) nutzt
   // wasCreated, um zwischen „echter existierender DB" und „durch
-  // Probe-Open neu angelegter Leer-DB" zu unterscheiden — Leer-DB
-  // muss vor dem regulären Initial-Open gelöscht werden, damit
-  // applyMigration(db, 1) im onupgradeneeded-Loop greift (oldVersion=0
-  // → newVersion=DB_VERSION).
+  // Probe-Open neu angelegter Leer-DB" zu unterscheiden. Beide gehen in den
+  // Initial-Pfad; gelöscht wird die Leer-DB seit 2026-12-28 nicht mehr.
   // Pflege „Versions-Bump-Race in openProbe" (2026-05-21):
   // `onversionchange`-Handler AUF der Probe-Verbindung installieren
   // (Race-Auflösung). Die Probe-Verbindung ist zwar transient und wird
@@ -653,7 +928,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   function openProbe(name) {
     return new Promise(function (resolve, reject) {
       var req;
-      var wasCreated = false;
+      var wasCreated = false, gaveUp = false;
       try {
         req = indexedDB.open(name);
       } catch (err) {
@@ -667,8 +942,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       req.onupgradeneeded = function () {
         // Wenn dieser Handler feuert, hat IndexedDB die DB GERADE
         // angelegt (oldVersion=0 → newVersion=1). KEIN
-        // createObjectStore — wir wollen die DB sofort wieder
-        // löschen, damit der Initial-Pfad sie regulär aufbaut.
+        // createObjectStore — die Stores legt der Initial-Pfad an.
         wasCreated = true;
       };
       req.onsuccess = function () {
@@ -677,6 +951,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
         // damit ein späterer Bump (selber Tab via `ensureStore` oder
         // anderer Tab) die Verbindung sicher schließen kann statt im
         // IDB-Worker-Thread offen weiterzuleben.
+        if (gaveUp) { try { req.result.close(); } catch (_e) { /* nb */ } return; }
         attachVersionChangeHandler(req.result);
         resolve({ db: req.result, wasCreated: wasCreated });
       };
@@ -688,18 +963,18 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
           err,
         ));
       };
-      req.onblocked = function () {
+      giveUpWhenBlocked(req, function () {
+        gaveUp = true;
         reject(makeError(
           "StorageOpenError",
           "IndexedDB-Probe-Open blockiert (andere Tabs der App offen?).",
         ));
-      };
+      });
     });
   }
 
-  // Pflege „init() versions-fail-soft" (2026-05-19): Helper zum
-  // Löschen der DB, falls openProbe sie versehentlich neu angelegt
-  // hat. Wird vor dem Initial-Pfad gerufen.
+  // Helper zum Löschen der DB. Einziger Aufrufer: die Selbst-Heilung einer
+  // DB, der der Identitäts-Store zweifelsfrei fehlt.
   function deleteDb(name) {
     return new Promise(function (resolve, reject) {
       var req;
@@ -751,9 +1026,8 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   // Erwartung: Version exakt gleich → KEIN onupgradeneeded. Wenn ein
   // anderer Tab zwischen Probe und Re-Open einen ensureStore-Bump
   // gemacht hat (bekanntes Multi-Tab-Race-Risiko, Karte 01 § Risiken),
-  // schlägt das Re-Open mit VersionError fehl — dann wird der Aufruf
-  // mit StorageOpenError rejected. Klaus' Retry (init() nochmal) löst
-  // das in der Praxis.
+  // schlägt das Re-Open mit VersionError fehl — dann sieht openWithRetry
+  // neu nach und öffnet noch einmal.
   function openExact(name, version) {
     return new Promise(function (resolve, reject) {
       var req;
@@ -773,7 +1047,12 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
         // gebumpt). Wir loggen nichts hier und überlassen das
         // onsuccess-/onerror-Pfad.
       };
-      req.onsuccess = function () { resolve(req.result); };
+      var gaveUp = false;
+      req.onsuccess = function () {
+        if (gaveUp) { try { req.result.close(); } catch (_e) { /* nb */ } return; }
+        attachVersionChangeHandler(req.result);
+        resolve(req.result);
+      };
       req.onerror = function () {
         var err = req.error;
         reject(makeError(
@@ -783,12 +1062,13 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
           err,
         ));
       };
-      req.onblocked = function () {
+      giveUpWhenBlocked(req, function () {
+        gaveUp = true;
         reject(makeError(
           "StorageOpenError",
           "IndexedDB-Re-Open mit Version " + version + " blockiert (andere Tabs der App offen?).",
         ));
-      };
+      });
     });
   }
 
@@ -821,20 +1101,54 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     });
   }
 
+  // Selbstheilung „database connection is closing" (2026-07-29). Fasst ein
+  // ZWEITES Fenster / eine zweite App auf DERSELBEN Origin denselben Speicher
+  // an, feuert der Browser `onversionchange` → `db.close()`. Die gecachte
+  // Verbindung ist dann tot; `db.transaction()` wirft SYNCHRON einen
+  // InvalidStateError („The database connection is closing"). Bisher brach jede
+  // Operation an dieser Stelle ab — mit zwei Folgen: (a) der Handshake schlug
+  // fehl, und (b) ein fehlgeschlagener Identitäts-Lesevorgang konnte als „keine
+  // Identität" missverstanden werden → neue Kennung (Identitäts-Churn, Klaus'
+  // Mycel-Analyse 2026-07-29). `onversionchange` invalidiert `dbPromise`/
+  // `currentDb` bereits — ein ZWEITER Versuch bekommt also eine FRISCHE
+  // Verbindung. `beginTx` setzt höchstens MAX_VERSUCHE Mal neu an.
+  // Schlägt auch das fehl, wird der Fehler EHRLICH weitergereicht
+  // (kein stilles `undefined` → kein fälschliches „keine Identität").
+  function isConnectionClosing(err) {
+    if (!err) return false;
+    if (err.name === "InvalidStateError") return true;
+    return /connection is closing/i.test(String(err.message || ""));
+  }
+  function beginTx(storeName, mode, nr) {
+    nr = nr || 1;
+    var used = init();
+    return used.then(function (db) {
+      try {
+        return { db: db, store: db.transaction(storeName, mode).objectStore(storeName) };
+      } catch (err) {
+        // Nur das Aufmachen der Transaktion wird wiederholt, nie ein Schreiben.
+        if (!isConnectionClosing(err) || nr >= MAX_VERSUCHE) throw err;
+        // Tote Verbindung fallenlassen — aber nie die, die ensureStore gerade öffnet.
+        if (currentDb === db) currentDb = null;
+        if (dbPromise === used) dbPromise = null;
+        return (nr > 1 ? pause(nr) : Promise.resolve()).then(function () {
+          return beginTx(storeName, mode, nr + 1);
+        });
+      }
+    });
+  }
+
   function get(storeName, key) {
     assertKnownStore(storeName);
-    return init().then(function (db) {
-      var tx = db.transaction(storeName, "readonly");
-      var store = tx.objectStore(storeName);
-      return wrapRequest(store.get(key), "get(" + storeName + ", " + key + ")");
+    return beginTx(storeName, "readonly").then(function (h) {
+      return wrapRequest(h.store.get(key), "get(" + storeName + ", " + key + ")");
     });
   }
 
   function put(storeName, key, value) {
     assertKnownStore(storeName);
-    return init().then(function (db) {
-      var tx = db.transaction(storeName, "readwrite");
-      var store = tx.objectStore(storeName);
+    return beginTx(storeName, "readwrite").then(function (h) {
+      var store = h.store;
       var req;
       try {
         req = store.put(value, key);
@@ -856,21 +1170,47 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     });
   }
 
+  // Lesen und Schreiben in EINER Transaktion; dazwischen kommt niemand, auch kein
+  // anderes Fenster. fn(alt) ist synchron und liefert den neuen Wert; undefined =
+  // nichts schreiben. Ergebnis: der Wert, der danach gespeichert ist.
+  function update(storeName, key, fn) {
+    assertKnownStore(storeName);
+    if (typeof fn !== "function") throw makeError("TypeError", "update erwartet eine Funktion.");
+    return beginTx(storeName, "readwrite").then(function (h) {
+      return new Promise(function (resolve, reject) {
+        var tx = h.store.transaction, result, failure = null;
+        function fail(err) { failure = err; try { tx.abort(); } catch (_e) { reject(err); } }
+        tx.oncomplete = function () { resolve(result); };
+        tx.onabort = function () {
+          var err = failure || tx.error;
+          if (failure && failure.name !== "DataCloneError") { reject(failure); return; }
+          var name = err && (err.name === "QuotaExceededError" || err.name === "DataCloneError") ? err.name : "StorageOpenError";
+          reject(makeError(name, "update(" + storeName + ", " + key + ") scheiterte: " + (err && err.message), err));
+        };
+        var req = h.store.get(key);
+        req.onsuccess = function () {
+          var next;
+          try { next = fn(req.result); } catch (err) { fail(err); return; }
+          if (next === undefined) { result = req.result; return; }
+          result = next;
+          try { h.store.put(next, key); } catch (err2) { fail(err2); }
+        };
+      });
+    });
+  }
+
   function del(storeName, key) {
     assertKnownStore(storeName);
-    return init().then(function (db) {
-      var tx = db.transaction(storeName, "readwrite");
-      var store = tx.objectStore(storeName);
-      return wrapRequest(store.delete(key), "del(" + storeName + ", " + key + ")").then(function () { /* void */ });
+    return beginTx(storeName, "readwrite").then(function (h) {
+      return wrapRequest(h.store.delete(key), "del(" + storeName + ", " + key + ")").then(function () { /* void */ });
     });
   }
 
   function all(storeName) {
     assertKnownStore(storeName);
-    return init().then(function (db) {
+    return beginTx(storeName, "readonly").then(function (h) {
       return new Promise(function (resolve, reject) {
-        var tx = db.transaction(storeName, "readonly");
-        var store = tx.objectStore(storeName);
+        var store = h.store;
         var results = [];
         var cursorReq = store.openCursor();
         cursorReq.onsuccess = function () {
@@ -896,10 +1236,8 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
 
   function clear(storeName) {
     assertKnownStore(storeName);
-    return init().then(function (db) {
-      var tx = db.transaction(storeName, "readwrite");
-      var store = tx.objectStore(storeName);
-      return wrapRequest(store.clear(), "clear(" + storeName + ")").then(function () { /* void */ });
+    return beginTx(storeName, "readwrite").then(function (h) {
+      return wrapRequest(h.store.clear(), "clear(" + storeName + ")").then(function () { /* void */ });
     });
   }
 
@@ -918,6 +1256,23 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
           "'. Erlaubt sind nur Kleinbuchstaben, Ziffern und '_' nach dem 'sbkim_'-Praefix (Pattern ^sbkim_[a-z0-9_]+$).",
       );
     }
+    // A14-Härtung (2026-07-11): den ganzen ensureStore-Lauf hinter den
+    // vorigen reihen. So sieht jeder Aufruf ein frisches `db.version` und
+    // errechnet den korrekten nächsten Versions-Bump — statt dass zwei
+    // parallele Aufrufe kollidieren (siehe `ensureChain`-Kommentar oben).
+    // Der Fehlerpfad eines Laufs vergiftet die Kette NICHT: `ensureChain`
+    // fängt Rejections ab, damit der nächste ensureStore trotzdem startet;
+    // der Aufrufer bekommt seine eigene Rejection über `run` weitergereicht.
+    var run = ensureChain.then(function () { return ensureStoreInner(storeName); });
+    ensureChain = run.then(function () {}, function () {});
+    return run;
+  }
+
+  function ensureStoreInner(storeName, nr) {
+    nr = nr || 1;
+    function again() {
+      return pause(nr).then(function () { return ensureStoreInner(storeName, nr + 1); });
+    }
     return init().then(function (db) {
       // Idempotenz: existierender Store → no-op-Promise. Kein Versions-
       // Bump, keine Resource-Leakage. Falls der Store schon in der DB
@@ -925,83 +1280,238 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       // nicht in KNOWN_STORES, ziehen wir die Allow-List synchron nach,
       // damit get/put/del/all/clear ihn akzeptieren.
       if (db.objectStoreNames.contains(storeName)) {
-        if (KNOWN_STORES.indexOf(storeName) === -1) {
-          KNOWN_STORES.push(storeName);
-        }
+        if (KNOWN_STORES.indexOf(storeName) === -1) KNOWN_STORES.push(storeName);
         return undefined;
       }
-      return new Promise(function (resolve, reject) {
-        if (typeof indexedDB === "undefined" || indexedDB === null) {
-          reject(makeError(
-            "EnsureStoreError",
-            "IndexedDB nicht verfuegbar fuer ensureStore('" + storeName + "').",
-          ));
-          return;
+      // Inzwischen geschlossen (ein anderes Fenster hebt gerade)? Frisch ansetzen.
+      if (currentDb !== db && nr < MAX_VERSUCHE) return again();
+      return bumpVersion(db, storeName).then(function (newDb) {
+        // Hat ein anderes Fenster dieselbe Nummer zuerst vergeben, öffnet der
+        // Browser ohne onupgradeneeded — der Store fehlt dann noch.
+        if (!newDb.objectStoreNames.contains(storeName)) {
+          if (nr < MAX_VERSUCHE) return again();
+          throw makeError("EnsureStoreError", "ensureStore('" + storeName + "'): Store nach " + nr + " Versuchen nicht angelegt.");
         }
-        var newVersion = db.version + 1;
-        // Aktuelle Verbindung schließen, damit der Versions-Bump
-        // durchgehen kann. dbPromise invalidieren, damit nachfolgende
-        // init()-Aufrufe auf der neuen Verbindung landen.
-        //
-        // Pflege „Versions-Bump-Race in openProbe" (2026-05-21): statt
-        // synchronem `db.close()` async-Wait via
-        // `closeConnectionAndWait` — der `indexedDB.open(name,
-        // newVersion)` muss erst starten, wenn die alte Verbindung im
-        // IDB-Worker-Thread vollständig geschlossen ist. Sonst hängt
-        // der Bump in `onblocked` (manifestiert sich auf Android-
-        // Chrome / Galaxy Tab S6 stärker als auf Desktop-Chrome).
-        if (currentDb === db) currentDb = null;
-        dbPromise = null;
-        closeConnectionAndWait(db).then(function () {
-          var openReq;
-          try {
-            openReq = indexedDB.open(dbNameInUse, newVersion);
-          } catch (err) {
-            reject(makeError(
-              "EnsureStoreError",
-              "indexedDB.open() warf synchron beim Versions-Bump fuer ensureStore('" + storeName + "'): " + (err && err.message),
-              err,
-            ));
-            return;
+        if (KNOWN_STORES.indexOf(storeName) === -1) KNOWN_STORES.push(storeName);
+        return undefined;
+      }, function (err) {
+        if (isVersionRace(err) && nr < MAX_VERSUCHE) return again();
+        throw err;
+      });
+    });
+  }
+
+  // Hebt die Version um eins und legt den Store an. Bis die neue Verbindung
+  // steht, ist dbPromise die Zusage auf SIE: wer währenddessen liest oder
+  // schreibt, wartet. Früher stand dort null, und der Leser öffnete mit der
+  // alten Nummer („Re-Open mit Version … scheiterte").
+  function bumpVersion(db, storeName) {
+    var name = db.name, newVersion = db.version + 1;
+    currentDb = null;
+    bumpRunning = true;
+    var opened = closeConnectionAndWait(db).then(function () {
+      return openBumped(name, newVersion, storeName);
+    });
+    var waiting = opened.then(function (newDb) { bumpRunning = false; return newDb; }, function () {
+      // Heben gescheitert: Wartende bekommen eine frisch geöffnete Verbindung,
+      // den Fehler bekommt nur der ensureStore-Aufrufer.
+      bumpRunning = false;
+      if (dbPromise === waiting) dbPromise = null;
+      return init();
+    });
+    dbPromise = waiting;
+    waiting.then(null, function () { if (dbPromise === waiting) dbPromise = null; });
+    return opened;
+  }
+
+  function openBumped(name, newVersion, storeName) {
+    return new Promise(function (resolve, reject) {
+      var openReq, gaveUp = false;
+      try {
+        openReq = indexedDB.open(name, newVersion);
+      } catch (err) {
+        reject(makeError(
+          "EnsureStoreError",
+          "indexedDB.open() warf synchron beim Versions-Bump fuer ensureStore('" + storeName + "'): " + (err && err.message),
+          err,
+        ));
+        return;
+      }
+      openReq.onupgradeneeded = function () {
+        var upDb = openReq.result;
+        // Nur den einen neuen Store anlegen — strict additiv. KEINE
+        // Schemata-Migration alter Stores, KEINE neuen Indices auf
+        // bestehenden Stores.
+        if (!upDb.objectStoreNames.contains(storeName)) {
+          upDb.createObjectStore(storeName);
+        }
+      };
+      openReq.onsuccess = function () {
+        var newDb = openReq.result;
+        if (gaveUp) { try { newDb.close(); } catch (_e) { /* nb */ } return; }
+        // Fail-soft onversionchange-Handler auf der NEUEN Verbindung,
+        // damit ein Folge-Bump (weiterer ensureStore-Aufruf, anderer
+        // Tab) durchgeht statt in onblocked zu hängen.
+        attachVersionChangeHandler(newDb);
+        currentDb = newDb;
+        resolve(newDb);
+      };
+      openReq.onerror = function () {
+        var err = openReq.error;
+        reject(makeError(
+          "EnsureStoreError",
+          "ensureStore('" + storeName + "') Versions-Bump scheiterte: " + (err && err.message),
+          err,
+        ));
+      };
+      giveUpWhenBlocked(openReq, function () {
+        gaveUp = true;
+        reject(makeError(
+          "EnsureStoreError",
+          "ensureStore('" + storeName + "') Versions-Bump blockiert — ein anderer Tab haelt die DB offen und ignoriert onversionchange.",
+        ));
+      });
+    });
+  }
+
+  // Härtung „Identitäts-Isolierung" — Teil 2 (2026-07-11): raw-IndexedDB-
+  // Lesehilfe. Öffnet die benannte DB OHNE Version-Parameter, liest ALLE
+  // sbkim_*-Stores komplett aus und schließt wieder. Legt die DB NICHT
+  // dauerhaft an — existierte sie vorher nicht (onupgradeneeded feuert), wird
+  // die frisch-leere Phantom-DB gleich wieder gelöscht und { existed:false }
+  // gemeldet. Rein lesend, konsequent fail-soft (jeder Fehler → leeres
+  // Ergebnis). Rührt Modul-01-State (dbPromise/currentDb) NICHT an — separate,
+  // transiente Verbindung zur Quell-DB.
+  function readAllSbkimStoresRaw(name) {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === "undefined" || indexedDB === null) {
+        return resolve({ existed: false, data: {} });
+      }
+      var req, created = false;
+      try { req = indexedDB.open(name); } catch (_e) { return resolve({ existed: false, data: {} }); }
+      req.onupgradeneeded = function () { created = true; };
+      req.onblocked = function () { resolve({ existed: false, data: {} }); };
+      req.onerror = function () { resolve({ existed: false, data: {} }); };
+      req.onsuccess = function () {
+        var db = req.result;
+        // Fail-soft onversionchange, damit ein späterer Bump uns nicht blockt.
+        attachVersionChangeHandler(db);
+        function finish(result) {
+          try { db.close(); } catch (_e) {}
+          if (created) { try { indexedDB.deleteDatabase(name); } catch (_e2) {} }
+          resolve(result);
+        }
+        if (created) return finish({ existed: false, data: {} });
+        var names = [];
+        try {
+          for (var i = 0; i < db.objectStoreNames.length; i++) {
+            var sn = db.objectStoreNames[i];
+            if (sn.indexOf(SBKIM_STORE_PREFIX) === 0) names.push(sn);
           }
-          openReq.onupgradeneeded = function () {
-            var upDb = openReq.result;
-            // Nur den einen neuen Store anlegen — strict additiv. KEINE
-            // Schemata-Migration alter Stores, KEINE neuen Indices auf
-            // bestehenden Stores.
-            if (!upDb.objectStoreNames.contains(storeName)) {
-              upDb.createObjectStore(storeName);
-            }
+        } catch (_e) { return finish({ existed: true, data: {} }); }
+        if (!names.length) return finish({ existed: true, data: {} });
+        var data = {};
+        var tx;
+        try { tx = db.transaction(names, "readonly"); } catch (_e) { return finish({ existed: true, data: {} }); }
+        var pending = names.length;
+        function maybeDone() { if (--pending === 0) finish({ existed: true, data: data }); }
+        names.forEach(function (sn) {
+          var out = [];
+          data[sn] = out;
+          var cursorReq;
+          try { cursorReq = tx.objectStore(sn).openCursor(); } catch (_e) { maybeDone(); return; }
+          cursorReq.onsuccess = function () {
+            var cursor = cursorReq.result;
+            if (cursor) { out.push({ key: cursor.key, value: cursor.value }); cursor.continue(); }
+            else { maybeDone(); }
           };
-          openReq.onsuccess = function () {
-            var newDb = openReq.result;
-            // Fail-soft onversionchange-Handler auf der NEUEN Verbindung,
-            // damit ein Folge-Bump (weiterer ensureStore-Aufruf, anderer
-            // Tab) durchgeht statt in onblocked zu hängen.
-            attachVersionChangeHandler(newDb);
-            currentDb = newDb;
-            dbPromise = Promise.resolve(newDb);
-            if (KNOWN_STORES.indexOf(storeName) === -1) {
-              KNOWN_STORES.push(storeName);
-            }
-            resolve(undefined);
-          };
-          openReq.onerror = function () {
-            var err = openReq.error;
-            reject(makeError(
-              "EnsureStoreError",
-              "ensureStore('" + storeName + "') Versions-Bump scheiterte: " + (err && err.message),
-              err,
-            ));
-          };
-          openReq.onblocked = function () {
-            reject(makeError(
-              "EnsureStoreError",
-              "ensureStore('" + storeName + "') Versions-Bump blockiert — ein anderer Tab haelt die DB offen und ignoriert onversionchange.",
-            ));
-          };
+          cursorReq.onerror = function () { maybeDone(); };
+        });
+      };
+    });
+  }
+
+  // Kopiert die Einträge eines Stores in die AKTIVE DB — aber nur Schlüssel,
+  // die dort noch FEHLEN (kein Überschreiben). Nutzt den eigenen update-
+  // Pfad (aktive Verbindung); der Store muss vorher via ensureStore
+  // existieren. Fail-soft pro Eintrag; zählt copied/skipped in `summary`.
+  function copyMissingEntries(storeName, entries, summary) {
+    summary.stores[storeName] = summary.stores[storeName] || { copied: 0, skipped: 0 };
+    if (summary.storesTouched.indexOf(storeName) === -1) summary.storesTouched.push(storeName);
+    var chain = Promise.resolve();
+    entries.forEach(function (entry) {
+      chain = chain.then(function () {
+        // Nachsehen und Schreiben in einer Transaktion: eine Identität, die
+        // gerade jetzt entsteht, wird nicht überschrieben.
+        var there = false;
+        return update(storeName, entry.key, function (existing) {
+          there = existing !== undefined;
+          return there ? undefined : entry.value;
+        }).then(function () {
+          if (there) { summary.stores[storeName].skipped++; summary.skippedExisting++; }
+          else { summary.stores[storeName].copied++; summary.copied++; }
+        }, function () { /* fail-soft pro Eintrag */ });
+      });
+    });
+    return chain;
+  }
+
+  // Härtung „Identitäts-Isolierung" — Teil 2 (2026-07-11):
+  // migrateIdentityFrom(oldDbName) → Promise<Summary>.
+  // Kopiert die Identitäts-Stores (alle sbkim_*-Stores: sbkim_keys,
+  // sbkim_spore, sbkim_meta + identitäts-spezifische Stores) aus einer
+  // FREMDEN DB in die AKTUELL aktive DB (dbNameInUse) — aber NUR Schlüssel,
+  // die dort noch fehlen (kein Überschreiben einer schon vorhandenen
+  // Identität). Zweck: eine im geteilten Topf `sbkim` gelandete Identität in
+  // die eigene Schublade `sbkim_<suffix>` holen, ohne sie zu verlieren
+  // (Kollision auflösen + Identität behalten). Raw-Kopie (get→put),
+  // strukturklonbar (JWK/CryptoKey). KEIN DB_VERSION-Bump, KEIN Schema-Bruch;
+  // fehlende Stores werden additiv via ensureStore angelegt. Fail-soft:
+  // resolves IMMER ein Summary-Objekt (auch bei fehlender/leerer Quelle);
+  // wirft nur synchron bei Programmier-Fehler (oldDbName kein String).
+  // Summary = { ok, copied, skippedExisting, stores:{name:{copied,skipped}},
+  //             storesTouched:[...], reason }.
+  function migrateIdentityFrom(oldDbName) {
+    if (typeof oldDbName !== "string" || !oldDbName) {
+      throw makeError(
+        "InvalidDbSuffixError",
+        "migrateIdentityFrom erwartet einen nicht-leeren Quell-DB-Namen.",
+      );
+    }
+    var summary = { ok: false, copied: 0, skippedExisting: 0, stores: {}, storesTouched: [], reason: null };
+    return init().then(function () {
+      if (oldDbName === dbNameInUse) {
+        summary.ok = true; summary.reason = "Quelle == Ziel (nichts zu migrieren).";
+        return summary;
+      }
+      return readAllSbkimStoresRaw(oldDbName).then(function (probe) {
+        if (!probe.existed) {
+          summary.ok = true; summary.reason = "Quell-DB existierte nicht (nichts zu migrieren).";
+          return summary;
+        }
+        var data = probe.data;
+        var storeNames = Object.keys(data).filter(function (n) {
+          return n.indexOf(SBKIM_STORE_PREFIX) === 0 && data[n] && data[n].length > 0;
+        });
+        var chain = Promise.resolve();
+        storeNames.forEach(function (storeName) {
+          chain = chain.then(function () {
+            // ensureStore via Promise.resolve, damit ein synchroner Pattern-
+            // Wurf (untypischer Store-Name) in eine Rejection wird → fail-soft.
+            return Promise.resolve().then(function () { return ensureStore(storeName); })
+              .then(function () { return copyMissingEntries(storeName, data[storeName], summary); },
+                    function () { /* fail-soft: Store nicht anlegbar → überspringen */ });
+          });
+        });
+        return chain.then(function () {
+          summary.ok = true;
+          if (!summary.reason) summary.reason = "Migration abgeschlossen.";
+          return summary;
         });
       });
+    }, function (e) {
+      summary.reason = "Ziel-DB nicht geoeffnet: " + (e && e.message ? e.message : e);
+      return summary;
     });
   }
 
@@ -1010,6 +1520,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     return {
       get: function (key) { return get(storeName, key); },
       put: function (key, value) { return put(storeName, key, value); },
+      update: function (key, fn) { return update(storeName, key, fn); },
       del: function (key) { return del(storeName, key); },
       all: function () { return all(storeName); },
       clear: function () { return clear(storeName); },
@@ -1021,10 +1532,15 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     getStore: getStore,
     get: get,
     put: put,
+    update: update,
     del: del,
     all: all,
     clear: clear,
     ensureStore: ensureStore,
+    // Härtung „Identitäts-Isolierung" — Teil 2 (2026-07-11): Alt-Identität
+    // aus einer fremden DB (typisch geteilter Topf `sbkim`) in die aktive
+    // Schublade holen, ohne Vorhandenes zu überschreiben. Siehe oben.
+    migrateIdentityFrom: migrateIdentityFrom,
     // Bau 01.Y (2026-05-19): Fehler-Factories als Export, analog Modul
     // 02 / 08. Tests können sowohl `err.name === "InvalidStoreNameError"`
     // als auch `err instanceof SbkimStorage.InvalidStoreNameError`-artige
@@ -1057,6 +1573,10 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       // (alter Stand wäre "strict": init() würde mit VersionError
       // scheitern bei existing > DB_VERSION).
       dbVersionPolicy: "fail-soft-min-schema",
+      // Härtung „Identitäts-Isolierung" (2026-07-11): Read-Anker für Tests.
+      // "empty-safe" bedeutet: ein abweichender dbSuffix beim Folge-init()
+      // re-pointet, wenn die offene DB identitäts-leer ist (sonst fail-fast).
+      dbSuffixRepointPolicy: "empty-safe",
       // storagePersisted: null vor init bzw. wenn navigator.storage.persist
       // nicht verfügbar / Promise rejected (fail-soft). true|false zeigt
       // den Browser-Entscheid (Chrome auto-bei-PWA, Firefox prompt, Safari
@@ -1070,7 +1590,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   // Self-check: emitted on script load (synchronous, before init()).
   // Format is uniform across all SBKIM modules — see INTERFACES.md.
   if (typeof console !== "undefined" && console.info) {
-    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/del/all/clear/ensureStore");
+    console.info("MODUL 01 STORAGE bereit, Funktionen: init/getStore/get/put/update/del/all/clear/ensureStore/migrateIdentityFrom");
   }
 })(typeof window !== "undefined" ? window : globalThis);
 
@@ -1094,8 +1614,11 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
  *   getNodeId() -> Promise<string>
  *   getPublicKeyJwk() -> Promise<JsonWebKey>
  *   generateOwnSpore(meta, key?) -> Promise<SporeJson>
+ *   regenerateOwnSpore(updates, key?) -> Promise<SporeJson>  // gleiche nodeId, neu signiert
  *   getOwnSpore(key?) -> Promise<SporeJson | null>
  *   verifyForeignSpore(spore) -> Promise<{ valid, reason? }>
+ *   signDetached(obj, key?) -> Promise<string>            // Bau 02.Z
+ *   verifyDetached(obj, signature, publicKeyJwk) -> Promise<boolean>
  *   setActiveIdentity(key) -> Promise<void>
  *   getActiveIdentityKey() -> Promise<string>
  *   listIdentities() -> Promise<string[]>
@@ -1125,8 +1648,17 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
 (function (global) {
   "use strict";
 
-  var PROTOCOL_VERSION = "0.1";
+  // Spore v0.2 (Spec-Sitzung 2026-07-14): Bump 0.1 → 0.2 (MINOR, gleiche
+  // Hauptversion "0"). A10 fügt optional `snippetVectors` hinzu; A6 schließt
+  // den echten domainVector verbindlich. Sanfter Übergang: verifyForeignSpore
+  // vergleicht nur die Hauptversion → 0.1- und 0.2-Sporen bleiben gegenseitig
+  // handshake-kompatibel. Spiegelt INTERFACES §0 PROTOCOL_VERSION.
+  var PROTOCOL_VERSION = "0.2";
   var EMBEDDING_MODEL = "Xenova/multilingual-e5-small";
+  // A10 „Schnipsel-Mittel" (Spore v0.2). Spiegelt INTERFACES §0 SPORE_SNIPPET_MAX.
+  // Obergrenze für snippetVectors[]; Modul 02 kürzt hart darauf (kein Throw).
+  var SPORE_SNIPPET_MAX = 20;
+  var SPORE_SNIPPET_VEC_DIM = 384;
   var DEFAULT_IDENTITY_KEY = "main";
   var KEYS_STORE = "sbkim_keys";
   var SPORE_STORE = "sbkim_spore";
@@ -1440,8 +1972,42 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     return snapshot;
   }
 
+  // --- Eine Kennung je Slot (2026-12-28) ------------------------------------
+  // getOrCreateIdentity sah erst nach und legte dann an. Zwei gleichzeitige
+  // Aufrufe (oder zwei Fenster) legten zwei Schlüssel an: die Visitenkarte trug
+  // den einen, gespeichert war der andere, und jede Unterschrift war falsch.
+  // Jetzt: im selben Fenster eine gemeinsame Zusage je Slot; zwischen Fenstern
+  // entscheidet SbkimStorage.update — wer zuerst speichert, gilt für beide.
+  var creating = new Map(); // slotKey → Promise
+
+  function samePublicKey(a, b) {
+    return !!(a && b && typeof a.x === "string" && a.x === b.x);
+  }
+
+  // Hat ein anderes Fenster den Schlüssel dieses Slots ersetzt oder entfernt,
+  // gilt der gemerkte nicht mehr. Liefert die gespeicherte Zeile.
+  async function refreshIdentity(slotKey) {
+    await ensureReady();
+    var row = await getStorage().get(KEYS_STORE, slotKey);
+    var cached = identityCache.get(slotKey);
+    if (cached && !(row && samePublicKey(row.publicKey, cached.publicKeyJwk))) identityCache.delete(slotKey);
+    return row;
+  }
+
   async function getOrCreateIdentity(key) {
     var slotKey = key || DEFAULT_IDENTITY_KEY;
+    var running = creating.get(slotKey);
+    if (!running) {
+      running = loadOrCreateIdentity(slotKey);
+      creating.set(slotKey, running);
+      var done = function () { creating.delete(slotKey); };
+      running.then(done, done);
+    }
+    var id = await running;
+    return { nodeId: id.nodeId, publicKeyJwk: id.publicKeyJwk };
+  }
+
+  async function loadOrCreateIdentity(slotKey) {
     var existing = await loadIdentity(slotKey);
     if (existing) {
       dispatchAliveOnce(existing.nodeId);
@@ -1475,11 +2041,18 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     // mit demselben slotKey überspringt existierende Stores.
     await ensureIdentityStores(slotKey);
 
-    await storage.put(KEYS_STORE, slotKey, {
-      keyId: slotKey,
-      privateKey: privateKeyJwk,
-      publicKey: publicKeyJwk,
-    });
+    var row = { keyId: slotKey, privateKey: privateKeyJwk, publicKey: publicKeyJwk };
+    if (typeof storage.update === "function") {
+      var kept = await storage.update(KEYS_STORE, slotKey, function (there) { return there ? undefined : row; });
+      if (!samePublicKey(kept && kept.publicKey, publicKeyJwk)) {
+        // Ein anderes Fenster war schneller: dessen Schlüssel gilt.
+        identityCache.delete(slotKey);
+        var first = await loadIdentity(slotKey);
+        return { nodeId: first.nodeId, publicKeyJwk: first.publicKeyJwk };
+      }
+    } else {
+      await storage.put(KEYS_STORE, slotKey, row); // Modul 01 vor 2026-12-28
+    }
 
     identityCache.set(slotKey, {
       nodeId: nodeId,
@@ -1719,9 +2292,46 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     }
   }
 
+  // --- A10: snippetVectors bereinigen (Spore v0.2) -------------------------
+  // Nimmt meta.snippetVectors (Array<{vec:number[384]|Float32Array, text?}>)
+  // und liefert kanonisch signierbare Einträge {vec:number[384], text?}.
+  // HARTE Kürzung auf SPORE_SNIPPET_MAX (überzählige VOR dem Signieren
+  // verworfen, KEIN Throw). Defensiver Schema-Check: vec-Länge ≠ 384 →
+  // InvalidSporeMetaError. Reihenfolge bleibt erhalten. `text` optional
+  // (kurzer Domänen-Satz für Anzeige, KEIN PII).
+  function sanitizeSnippetVectors(list) {
+    var out = [];
+    for (var i = 0; i < list.length && out.length < SPORE_SNIPPET_MAX; i++) {
+      var e = list[i];
+      if (!e || typeof e !== "object") {
+        throw makeError("InvalidSporeMetaError", "snippetVectors[" + i + "] ist kein Objekt.");
+      }
+      var v = e.vec;
+      var arr = null;
+      if (Array.isArray(v)) {
+        arr = v;
+      } else if (v && typeof v.length === "number" && typeof v !== "string") {
+        arr = Array.prototype.slice.call(v); // Float32Array o.ä. → Array
+      }
+      if (!arr || arr.length !== SPORE_SNIPPET_VEC_DIM) {
+        throw makeError(
+          "InvalidSporeMetaError",
+          "snippetVectors[" + i + "].vec muss Länge " + SPORE_SNIPPET_VEC_DIM + " haben.",
+        );
+      }
+      var num = [];
+      for (var d = 0; d < arr.length; d++) num.push(Number(arr[d]));
+      var entry = { vec: num };
+      if (typeof e.text === "string" && e.text.length > 0) entry.text = e.text;
+      out.push(entry);
+    }
+    return out;
+  }
+
   async function generateOwnSpore(meta, key) {
     validateSporeMeta(meta);
     var slotKey = key || await getActiveIdentityKey();
+    await refreshIdentity(slotKey);
     var identity = await loadIdentity(slotKey);
     if (!identity) {
       await getOrCreateIdentity(slotKey);
@@ -1748,6 +2358,24 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     if (typeof meta.domainDescription === "string") unsigned.domainDescription = meta.domainDescription;
     if (Array.isArray(meta.domainKeywords)) unsigned.domainKeywords = meta.domainKeywords.slice();
     if (Array.isArray(meta.domainVector)) unsigned.domainVector = meta.domainVector.slice();
+    // M04-Erweiterung (Brief 03) + inhalts-treuer Vektor (2026-06-28): die
+    // beiden Vektor-Felder + Provenienz-Marker in die Allow-List aufnehmen,
+    // sonst würden sie still ignoriert (wie stammCategories vor 2026-05-15).
+    // embeddingSource = "content" | "description" (wie der domainVector
+    // entstand); embeddingVersion = Re-Embedding-Zähler (Drift-Erkennung).
+    if (Array.isArray(meta.embeddingCapabilities)) unsigned.embeddingCapabilities = meta.embeddingCapabilities.slice();
+    if (Array.isArray(meta.embeddingNeeds)) unsigned.embeddingNeeds = meta.embeddingNeeds.slice();
+    // A10 (Spore v0.2): optionale Schnipsel-Vektoren additiv aufnehmen. Harte
+    // Kürzung + Längen-Check in sanitizeSnippetVectors; leer → Feld weglassen
+    // (0.1-kompatible Sporen bleiben byte-identisch, kein leeres Array).
+    if (Array.isArray(meta.snippetVectors)) {
+      var sv = sanitizeSnippetVectors(meta.snippetVectors);
+      if (sv.length > 0) unsigned.snippetVectors = sv;
+    }
+    if (typeof meta.embeddingSource === "string") unsigned.embeddingSource = meta.embeddingSource;
+    if (typeof meta.embeddingVersion === "number" && isFinite(meta.embeddingVersion)) {
+      unsigned.embeddingVersion = meta.embeddingVersion;
+    }
     if (Array.isArray(meta.stammCategories)) unsigned.stammCategories = meta.stammCategories.slice();
     if (Array.isArray(meta.guestCategories)) unsigned.guestCategories = meta.guestCategories.slice();
     if (meta.endpointPaths && typeof meta.endpointPaths === "object") {
@@ -1777,8 +2405,120 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     var slotKey = key || await getActiveIdentityKey();
     var storage = getStorage();
     var stored = await storage.get(SPORE_STORE, slotKey);
-    if (!stored) return null;
-    return stored.sporeJson || null;
+    if (!stored || !stored.sporeJson) return null;
+    return await matchSporeToKey(slotKey, stored.sporeJson);
+  }
+
+  // Geräte, auf denen der Wettlauf schon passiert ist: die Spore trägt einen
+  // anderen Schlüssel als den gespeicherten. Sein privater Teil ist nirgends mehr,
+  // also wird dieselbe Spore mit dem gespeicherten Schlüssel neu unterschrieben.
+  // Passen beide zusammen, fehlt ein Schlüssel oder ist etwas unklar, bleibt alles
+  // liegen, wie es ist. Schlüssel werden hier nie angelegt oder geändert.
+  async function matchSporeToKey(slotKey, spore) {
+    try {
+      var storage = getStorage();
+      var row = await refreshIdentity(slotKey);
+      if (typeof storage.update !== "function") return spore; // Modul 01 vor 2026-12-28
+      if (!row || !row.privateKey || !row.publicKey || typeof row.publicKey.x !== "string") return spore;
+      if (!spore.publicKey || typeof spore.publicKey.x !== "string") return spore;
+      if (samePublicKey(row.publicKey, spore.publicKey)) return spore;
+      var identity = await loadIdentity(slotKey);
+      if (!identity || !samePublicKey(identity.publicKeyJwk, row.publicKey)) return spore;
+
+      var unsigned = Object.assign({}, spore);
+      delete unsigned.signature;
+      unsigned.id = identity.nodeId;
+      unsigned.publicKey = identity.publicKeyJwk;
+      unsigned.createdAt = new Date().toISOString();
+      var sigBuf = await getSubtle().sign({ name: "Ed25519" }, identity.privateKey, canonicalJsonBytes(unsigned));
+      unsigned.signature = base64urlEncode(sigBuf);
+      var fresh = canonicalize(unsigned);
+      var wrap = { nodeId: identity.nodeId, sporeJson: fresh, signature: fresh.signature };
+
+      // Nur schreiben, wenn noch dieselbe Spore daliegt (sonst war jemand schneller).
+      var kept = await storage.update(SPORE_STORE, slotKey, function (now) {
+        return now && now.sporeJson && now.sporeJson.signature === spore.signature ? wrap : undefined;
+      });
+      if (typeof console !== "undefined" && console.info) {
+        console.info("MODUL 02 SPORE: Visitenkarte und Schlüssel von Slot '" + slotKey + "' passten nicht zusammen, neu unterschrieben.");
+      }
+      return (kept && kept.sporeJson) || spore;
+    } catch (err) {
+      if (typeof console !== "undefined" && console.warn) {
+        console.warn("MODUL 02 SPORE: Kennung von Slot '" + slotKey + "' nicht geprüft: " + (err && err.message ? err.message : err));
+      }
+      return spore;
+    }
+  }
+
+  // --- Sporen-Regeneration (Modul 18 Sub f, Brief 2026-06-28) ---------------
+  // Erzeugt die Spore mit der BESTEHENDEN Identität (gleiche nodeId) neu —
+  // kein neuer Schlüssel. `updates` überschreibt einzelne Felder; alle nicht
+  // genannten Felder werden aus der vorhandenen Spore übernommen (sonst gingen
+  // z.B. embeddingNeeds beim Neu-Signieren verloren). Typischer Einsatz: der
+  // Endknoten hat seinen domainVector inhalts-treu neu gerechnet (Modul 03
+  // embedContentVector) und reicht ihn als updates.domainVector +
+  // embeddingSource:"content" herein.
+  //
+  // embeddingVersion-Logik: ändert sich der domainVector (updates.domainVector
+  // ist ein Array), wird die Version hochgezählt (Drift-Marker); sonst bleibt
+  // sie erhalten. Ein explizites updates.embeddingVersion gewinnt immer.
+  async function regenerateOwnSpore(updates, key) {
+    updates = (updates && typeof updates === "object") ? updates : {};
+    var slotKey = key || await getActiveIdentityKey();
+    var existing = await getOwnSpore(slotKey);
+    var base = existing || {};
+
+    function pickStr(u, b) { return typeof u === "string" ? u : b; }
+    function pickArr(u, b) {
+      if (Array.isArray(u)) return u;
+      if (Array.isArray(b)) return b;
+      return undefined;
+    }
+
+    var meta = {
+      domain: pickStr(updates.domain, base.domain),
+      nodeType: pickStr(updates.nodeType, base.nodeType),
+      endpoint: pickStr(updates.endpoint, base.endpoint),
+      embeddingModel: pickStr(updates.embeddingModel, base.embeddingModel),
+      protocolVersion: typeof base.protocolVersion === "string" ? base.protocolVersion : PROTOCOL_VERSION,
+      nodeName: pickStr(updates.nodeName, base.nodeName),
+      domainDescription: pickStr(updates.domainDescription, base.domainDescription),
+      domainKeywords: pickArr(updates.domainKeywords, base.domainKeywords),
+      stammCategories: pickArr(updates.stammCategories, base.stammCategories),
+      guestCategories: pickArr(updates.guestCategories, base.guestCategories),
+      embeddingCapabilities: pickArr(updates.embeddingCapabilities, base.embeddingCapabilities),
+      embeddingNeeds: pickArr(updates.embeddingNeeds, base.embeddingNeeds),
+    };
+    if (updates.endpointPaths && typeof updates.endpointPaths === "object") {
+      meta.endpointPaths = updates.endpointPaths;
+    } else if (base.endpointPaths && typeof base.endpointPaths === "object") {
+      meta.endpointPaths = base.endpointPaths;
+    }
+
+    var vectorChanged = Array.isArray(updates.domainVector);
+    var newVector = vectorChanged ? updates.domainVector : base.domainVector;
+    if (Array.isArray(newVector)) meta.domainVector = newVector;
+
+    // A10 (Spore v0.2): snippetVectors beim Neu-Signieren erhalten (updates
+    // gewinnt, sonst aus der bestehenden Spore übernehmen — sonst gingen die
+    // Schnipsel bei jedem regenerate verloren). generateOwnSpore bereinigt sie.
+    var newSnippets = pickArr(updates.snippetVectors, base.snippetVectors);
+    if (Array.isArray(newSnippets)) meta.snippetVectors = newSnippets;
+
+    var src = pickStr(updates.embeddingSource, base.embeddingSource);
+    if (typeof src === "string") meta.embeddingSource = src;
+
+    var prevVer = (typeof base.embeddingVersion === "number") ? base.embeddingVersion : 0;
+    if (typeof updates.embeddingVersion === "number") {
+      meta.embeddingVersion = updates.embeddingVersion;
+    } else if (vectorChanged) {
+      meta.embeddingVersion = prevVer + 1;
+    } else if (typeof base.embeddingVersion === "number") {
+      meta.embeddingVersion = base.embeddingVersion;
+    }
+
+    return generateOwnSpore(meta, slotKey);
   }
 
   function checkRequiredFields(spore) {
@@ -1852,6 +2592,37 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     }
   }
 
+  // ---- Losgelöste Unterschrift (Bau 02.Z, 2026-10-14) ----
+  //
+  // Modul 23 schickt Antwort-Zettel, die bis hierher UNSIGNIERT waren — jeder
+  // Mithörer konnte im Namen eines anderen Knotens antworten (Befund
+  // docs/sessions/archiv/2026-10-14_angriffsflaeche_mycel.md, N1). Der private
+  // Schlüssel bleibt in diesem Modul: wer etwas unterschreiben will, reicht das
+  // Objekt herein und bekommt nur die Unterschrift zurück.
+  //   signDetached(obj, key?)                    → base64url(Ed25519(canonicalJson(obj)))
+  //   verifyDetached(obj, signature, publicJwk)  → true | false, wirft nie
+  async function signDetached(obj, key) {
+    if (!obj || typeof obj !== "object") {
+      throw makeError("InvalidSporeMetaError", "signDetached: obj muss ein Objekt sein.");
+    }
+    var slotKey = key || await getActiveIdentityKey();
+    var identity = await loadIdentity(slotKey);
+    if (!identity) throw UnknownIdentityError("signDetached: keine Identität in Slot '" + slotKey + "'.");
+    var sigBuf = await getSubtle().sign({ name: "Ed25519" }, identity.privateKey, canonicalJsonBytes(obj));
+    return base64urlEncode(sigBuf);
+  }
+
+  async function verifyDetached(obj, signature, publicKeyJwk) {
+    try {
+      if (!obj || typeof obj !== "object" || typeof signature !== "string" || !publicKeyJwk) return false;
+      var subtle = getSubtle();
+      var pub = await subtle.importKey("jwk", publicKeyJwk, { name: "Ed25519" }, true, ["verify"]);
+      return await subtle.verify({ name: "Ed25519" }, pub, base64urlDecode(signature), canonicalJsonBytes(obj));
+    } catch (_e) {
+      return false;
+    }
+  }
+
   // Sync, idempotent. Leert In-Memory-identityCache + activeIdentityKey-
   // Cache, ohne den Storage anzufassen. Pflicht-Aufruf für externe
   // Cleanup-Pfade, die sbkim_keys/sbkim_spore/sbkim_meta selbst leeren
@@ -1873,6 +2644,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
 
   async function buildIdentityEntry(slotKey) {
     var storage = getStorage();
+    await getOwnSpore(slotKey); // eine unpassende Spore vorher richten
     var identity = await loadIdentity(slotKey);
     if (!identity) {
       throw makeError(
@@ -1952,6 +2724,24 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     // den listIdentities nicht enthält (sollte nicht passieren, weil
     // setActiveIdentity validiert), nehmen wir den ersten Slot.
     if (!activeEntry) activeEntry = identities[0];
+
+    // B1b (Klaus-Entscheid 2026-07-17, „Weg A"): Export VERLANGT die Spore.
+    // importBackup wirft je Identität, wenn identities[i].spore fehlt — ein
+    // Backup ohne Spore ließe sich anlegen, aber NIE zurückspielen (stiller
+    // Fehlschlag). Statt ein unbrauchbares Backup zu erzeugen, hier ein KLARER
+    // Fehler VOR der Verschlüsselung — symmetrisch zu importBackup. Real nur
+    // bei einer frisch erzeugten Identität, die noch nie eine Spore signiert
+    // hat (nie angedockt); Behebung: zuerst Spore erzeugen, dann Backup.
+    for (var se = 0; se < identities.length; se++) {
+      if (!identities[se].spore || typeof identities[se].spore !== "object") {
+        throw makeError(
+          "SporeMissingError",
+          "Identität '" + identities[se].key + "' hat noch keine Spore — ein Backup ohne " +
+            "Spore ließe sich nicht wiederherstellen. Bitte zuerst eine Spore erzeugen " +
+            "(Andock-Wizard), dann das Backup anlegen.",
+        );
+      }
+    }
 
     var payload = {
       "active-identity": activeEntry.key,
@@ -2194,8 +2984,11 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     getNodeId: getNodeId,
     getPublicKeyJwk: getPublicKeyJwk,
     generateOwnSpore: generateOwnSpore,
+    regenerateOwnSpore: regenerateOwnSpore,
     getOwnSpore: getOwnSpore,
     verifyForeignSpore: verifyForeignSpore,
+    signDetached: signDetached,
+    verifyDetached: verifyDetached,
     setActiveIdentity: setActiveIdentity,
     getActiveIdentityKey: getActiveIdentityKey,
     listIdentities: listIdentities,
@@ -2216,6 +3009,8 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       // Heartbeat-Fallback (Karte 17 § Anti-Greenwashing-Klausel).
       get ready() { return ready; },
       protocolVersion: PROTOCOL_VERSION,
+      sporeSnippetMax: SPORE_SNIPPET_MAX,
+      sporeSnippetVecDim: SPORE_SNIPPET_VEC_DIM,
       defaultIdentityKey: DEFAULT_IDENTITY_KEY,
       keysStore: KEYS_STORE,
       sporeStore: SPORE_STORE,
@@ -2238,7 +3033,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   if (typeof console !== "undefined" && console.info) {
     console.info(
       "MODUL 02 SPORE bereit, Funktionen: " +
-        "init/getOrCreateIdentity/getNodeId/getPublicKeyJwk/generateOwnSpore/getOwnSpore/" +
+        "init/getOrCreateIdentity/getNodeId/getPublicKeyJwk/generateOwnSpore/regenerateOwnSpore/getOwnSpore/" +
         "verifyForeignSpore/setActiveIdentity/getActiveIdentityKey/listIdentities/" +
         "removeIdentity/resetIdentityCache/exportBackup/importBackup",
     );
@@ -2426,7 +3221,14 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   var onlyDevice = false;
   var deviceRun = false;      // ein einzelner Lauf „nur vom Gerät“ (ladeVomGeraet)
   var cameFromDevice = false; // so geladen: auch später nur vom Gerät nachladen
-  function deviceMode() { return onlyDevice || deviceRun; }
+  // Bestätigtes Laden (2026-12-28): ein Ja in ladeMitJa(), init({nurVomGeraet:false})
+  // oder reload() ohne Sperre. Es wird nie von init({nurVomGeraet:true}) verworfen;
+  // wer währenddessen kommt, wartet darauf. Das Ja gilt für DIESES Laden: war
+  // „nur vom Gerät“ eingestellt, gilt das danach wieder.
+  var confirmed = null;       // Zusage des bestätigten Ladens
+  var mayLoad = false;        // es läuft gerade: herunterladen erlaubt
+  var runFromDevice = false;  // das laufende Laden (pipePromise) ist ein Geräte-Lauf
+  function deviceMode() { return !mayLoad && (onlyDevice || deviceRun); }
   var LOAD_QUESTION = "Für die Bedeutungssuche wird einmal das Sprachmodell geladen (rund 135 MB). Jetzt laden?";
   var LOAD_QUESTION_EN = "Meaning search needs the language model once (about 135 MB). Download it now?";
   var NO_LOCAL_PATH = "/models/__nur-vom-geraet__/"; // dort liegt nie etwas
@@ -2919,7 +3721,32 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     rejectPending(err);
     outages = 0;
     mustBeLocal = false; // ausdrücklich verlangt: darf auch herunterladen
-    return ensureLoaded();
+    // Läuft ein bestätigtes Laden, gilt das Ja auch für den neuen Lauf.
+    if (confirmed) return startLoading();
+    return onlyDevice ? startLoading() : loadConfirmed();
+  }
+
+  // Ein bestätigtes Laden. Ein Geräte-Lauf, der gerade läuft, wird abgewartet:
+  // reicht die Kopie auf dem Gerät, wird nichts heruntergeladen.
+  function loadConfirmed() {
+    if (confirmed) return confirmed;
+    if (isReady() && pipePromise) return startLoading();
+    var mine = (async function () {
+      try {
+        if (pipePromise && runFromDevice) {
+          var there = await startLoading().then(function () { return true; }, function () { return false; });
+          if (there) return;
+        }
+        mayLoad = true;
+        deviceRun = false;
+        await startLoading();
+      } finally {
+        mayLoad = false;
+        if (confirmed === mine) confirmed = null;
+      }
+    })();
+    confirmed = mine;
+    return mine;
   }
 
   // Baut den Worker (einmalig). Gibt true zurück, wenn er nutzbar ist.
@@ -3082,17 +3909,16 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
   function init(opts) {
     if (opts && opts.worker === false) USE_WORKER = false;
     if (outages >= MAX_OUTAGES) outages = 0;
-    var lifted = false;
     if (opts && typeof opts.nurVomGeraet === "boolean") {
-      // Ein noch laufendes Laden durfte herunterladen: verwerfen.
-      if (opts.nurVomGeraet && !onlyDevice && pipePromise && !isReady()) {
+      // Ein noch laufendes Laden durfte herunterladen, ohne dass jemand Ja gesagt
+      // hat: verwerfen. Ein bestätigtes läuft weiter.
+      if (opts.nurVomGeraet && !onlyDevice && !confirmed && pipePromise && !isReady()) {
         var err = codedError("rechenteil_ausgefallen", "Neu geladen.");
         resetLoaders();
         pipePromise = null;
         flushQueue(err);
         rejectPending(err);
       }
-      lifted = onlyDevice && !opts.nurVomGeraet;
       onlyDevice = opts.nurVomGeraet;
     }
     if (opts) {
@@ -3102,9 +3928,16 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       probeTimeoutMs = positive(opts.probeTimeoutMs, probeTimeoutMs);
       pingMs = positive(opts.pingMs, pingMs);
     }
-    // Läuft noch ein Laden „nur vom Gerät“, gilt dessen Fehler hier nicht.
-    // Dasselbe für einen Lauf aus ladeVomGeraet(): init() darf herunterladen.
-    if ((lifted || deviceRun) && !onlyDevice && pipePromise && !isReady()) {
+    if (confirmed) {
+      var waiting = confirmed;
+      if (!(opts && opts.nurVomGeraet === true)) return waiting;
+      // „Nur vom Gerät“ wartet mit; scheitert das Laden, zählt, was hier liegt.
+      return waiting.then(noop, function () { return ensureLoaded(); });
+    }
+    if (opts && opts.nurVomGeraet === false) return loadConfirmed();
+    // Läuft noch ein Laden aus ladeVomGeraet(), gilt dessen Fehler hier nicht:
+    // init() darf herunterladen.
+    if (deviceRun && !onlyDevice && pipePromise && !isReady()) {
       return pipePromise.then(noop, function () { deviceRun = false; return ensureLoaded(); });
     }
     return ensureLoaded();
@@ -3116,23 +3949,27 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     function yes() { return true; }
     function no() { return false; }
     if (isReady()) return Promise.resolve(true);
+    if (confirmed) return confirmed.then(yes, no);
     if (pipePromise) return pipePromise.then(yes, no);
     deviceRun = true;
     return ensureLoaded().then(yes, no).then(function (there) { deviceRun = false; return there; });
   }
 
-  // Wie ladeVomGeraet(); liegt nichts da, wird MIT GRÖSSE gefragt. Ohne Ja
-  // (oder ohne Möglichkeit zu fragen) wird nichts geladen: false.
+  // Wie ladeVomGeraet(); liegt nichts da, wird MIT GRÖSSE gefragt — auch nach
+  // init({nurVomGeraet:true}): das Ja hebt die Sperre für dieses Laden auf. Ohne
+  // Ja (oder ohne Möglichkeit zu fragen) wird nichts geladen: false.
   var asking = null; // gleichzeitige Aufrufe teilen sich EINE Frage
   function ladeMitJa(question) {
     if (asking) return asking;
     asking = ladeVomGeraet().then(function (there) {
       if (there) return true;
       var en = !!(global.document && /^en/i.test((global.document.documentElement || {}).lang || ""));
-      if (onlyDevice || typeof global.confirm !== "function" ||
+      if (typeof global.confirm !== "function" ||
           !global.confirm(question || (en ? LOAD_QUESTION_EN : LOAD_QUESTION))) return false;
-      deviceRun = false; // das Ja erlaubt den Download
-      return init().then(yes);
+      // Das Ja erlaubt den Download, auch nach einem Ausfall.
+      outages = 0;
+      mustBeLocal = false;
+      return loadConfirmed().then(yes);
     });
     function yes() { return true; }
     function done() { asking = null; }
@@ -3140,8 +3977,11 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
     return asking;
   }
 
-  function ensureLoaded() {
+  function ensureLoaded() { return confirmed || startLoading(); }
+
+  function startLoading() {
     if (pipePromise) return pipePromise.then(noop);
+    runFromDevice = deviceMode();
     var mine = generation;
     var run = (async function () {
       if (deviceMode()) {
@@ -3193,7 +4033,7 @@ echte Module von Sage-Protokol, unverändert gebündelt.</small></p>
       // Inzwischen neu geladen? Dann gilt der neue Lauf.
       if (mine !== generation && pipePromise && pipePromise !== run) return pipePromise;
       // Reset so a retry can attempt again.
-      if (pipePromise === run) pipePromise = null;
+      if (pipePromise === run) { pipePromise = null; mayLoad = false; }
       if (err && err.code === "modell_nicht_auf_dem_geraet") throw err;
       var e = makeError(
         "ModelLoadError",

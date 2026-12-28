@@ -31,6 +31,16 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-28 · Wettläufe in Modul 01, 02, 03 und 23 (Bausitzung, Auftrag HS-WPP)
+
+- **Getan:** Modul 01: Öffnen und Heben der Version auch aus zwei Fenstern, neu `update()`; Modul 02: ein Schlüssel je Slot,
+  unpassende Visitenkarten werden gerichtet; Modul 03: bestätigtes Laden bleibt, `ladeMitJa()` fragt auch nach „nur vom Gerät“;
+  Modul 23: Korpus wird vor der Antwort nachgeholt. Kopien und `mycelknoten.html` nachgezogen. Proben und Gegenproben.
+- **Offen:** unabhängige Prüfung, danach Verteilung in die Apps; kein Gerätetest, kein Lauf mit echtem Modell oder Relais.
+- **Nächster Schritt:** Prüfung durch HS-WPP. Einzelheiten: [`Übergabe`](sessions/archiv/2026-12-28_wettlaeufe-modul-01-02-03-23.md).
+
+---
+
 ## 2026-12-28 — Bausitzung (von HS5): KI-Richter-Maske, Modul 03, Netz und Inhalte
 
 **Getan:** Maske vor dem KI-Richter und Masken-Feld (Pinnwand, Kimboard); Modul 03 Fristen und „nur vom Gerät“;

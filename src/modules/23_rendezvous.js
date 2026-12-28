@@ -2097,20 +2097,35 @@
   // setLocalCorpus-Fähigkeit ODER bei einem Fehler im Provider → wir tun
   // NICHTS bzw. lassen den Korpus wie er ist; queryLocal liefert dann ehrlich
   // leer, es bricht NICHTS. Idempotent: nur einmal je Provider.
-  async function ensureAnswerCorpus() {
-    if (answerCorpusEnsured) return;
-    if (typeof cfg.prepareCorpus !== "function") return; // App koppelt anders → nicht erzwingen
+  //
+  // 2026-12-28: läuft auch vor jeder Antwort. Fehlte das Modell beim Einschalten,
+  // blieb der Korpus sonst leer, auch wenn es später geladen wurde. Hat inzwischen
+  // die App selbst einen Korpus angemeldet (Modul 04), bleibt ihrer (beiAntwort).
+  var corpusRun = null;   // { provider, promise } — gleichzeitige Fragen bauen einmal
+  function ensureAnswerCorpus(beiAntwort) {
+    if (answerCorpusEnsured) return Promise.resolve();
+    var provider = cfg.prepareCorpus;
+    if (typeof provider !== "function") return Promise.resolve(); // App koppelt anders → nicht erzwingen
+    if (corpusRun && corpusRun.provider === provider) return corpusRun.promise;
+    var run = { provider: provider, promise: null };
+    corpusRun = run;
+    run.promise = buildAnswerCorpus(provider, beiAntwort).then(function () { if (corpusRun === run) corpusRun = null; });
+    return run.promise;
+  }
+  async function buildAnswerCorpus(provider, beiAntwort) {
     var m = cfg.match || global.SbkimMatch;
     if (!m || typeof m.setLocalCorpus !== "function") return; // kein Registrier-Pfad → fail-soft
+    function eigenerDa() { return !!(beiAntwort && m._meta && m._meta.localCorpusRegistered === true); }
     try {
+      if (eigenerDa()) return;
       // Der Korpus braucht das Modell; ohne Ja wird dafür nichts geladen.
       var e = cfg.embedding || global.SbkimEmbedding;
       if (e && typeof e.ladeVomGeraet === "function" && !(await e.ladeVomGeraet())) return;
-      var corpus = await cfg.prepareCorpus();
-      if (Array.isArray(corpus)) {
-        m.setLocalCorpus(corpus);
-        answerCorpusEnsured = true;
-      }
+      var corpus = await provider();
+      if (!Array.isArray(corpus) || cfg.prepareCorpus !== provider || eigenerDa()) return;
+      if (beiAntwort && !(await darfGeradeAntworten())) return; // inzwischen gesperrt
+      m.setLocalCorpus(corpus);
+      answerCorpusEnsured = true;
     } catch (_e) { /* fail-soft: Korpus bleibt unverändert, queryLocal ggf. ehrlich leer */ }
   }
   function qidSeen(qid) { return seenQids.indexOf(qid) !== -1; }
@@ -2221,6 +2236,7 @@
             if (ohneAufwand) fragenOhneAufwand++;
             if (unsigniert) fragenUnbestaetigt++; else fragenBestaetigt++;
             var results = [];
+            await ensureAnswerCorpus(true);       // das Modell kam vielleicht erst später
             var match = resolveQueryMatch();
             if (match) {
               try {
