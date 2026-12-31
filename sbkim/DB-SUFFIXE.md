@@ -45,7 +45,7 @@ abgeschrieben. Wer einen Knoten andockt, trägt seinen Suffix **hier** nach.
 | `kimhubcompany` | **kim-hub-company** *(neu 2026-09-08)* |
 | `kimseek` | Kimseek |
 | `kimsync` | **Kim-sync** *(neu 2026-10-15, Sammel-Brief Schritt 3)* |
-| `kuechenzettel` | **Kuechenzettel** *(neu 2026-10-15, Sammel-Brief Schritt 4b)* |
+| `kuechenzettel` | **Notizblock** *(neu 2026-10-15, Sammel-Brief Schritt 4b; hieß bis 2026-12-31 Kuechenzettel, die Schublade behält ihren Namen)* |
 | `meintresor` | Mein-Tresor |
 | `mixarium` | Mein-Mixarium |
 | `muttisrezeptbuch` | Muttis-Rezeptbuch |

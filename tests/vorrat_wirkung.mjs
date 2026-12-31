@@ -43,10 +43,11 @@ const BUEHNE = join("/tmp", "vorrat-buehne");
 /* Die zwei kleinsten echten Apps mit dem Muster — je weniger Vorrat-Einträge,
    desto seltener scheitert die Installation an einer fehlenden Datei. */
 const APP_A = { repo: "mycel-karte", vorrat: "mycel-karte" };
-const APP_B = { repo: "Kuechenzettel", sw: "sw.js" };
+const APP_B = { repo: "Notizblock", sw: "sw.js" };
 
 const TYPEN = {
   ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8", // der Notizblock besteht aus ES-Modulen; ohne den Typ startet er nicht
   ".json": "application/json; charset=utf-8", ".css": "text/css; charset=utf-8",
   ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json",
 };
@@ -134,7 +135,7 @@ async function lauf(ok, { sabotiereB }) {
   auschecken(APP_B.repo, join(BUEHNE, "b"));
 
   if (sabotiereB === "regress") {
-    /* Seit dem 2026-09-08 traegt Kuechenzettel auf main den Praefix-Filter.
+    /* Seit dem 2026-09-08 traegt Notizblock auf main den Praefix-Filter.
        Die Gegenprobe nimmt ihn wieder HERAUS — der Schaden muss dann wieder
        auftreten, sonst misst der Lauf nur, dass nichts passiert. */
     const p = join(BUEHNE, "b", APP_B.sw);
@@ -206,7 +207,7 @@ async function lauf(ok, { sabotiereB }) {
  * gewesen sein.
  */
 const APP_KNOPF = { repo: "mycel-karte", sw: "sw.js", knopf: "#reloadBtn" };
-const APP_OPFER = { repo: "Kuechenzettel", vorrat: "kuechenzettel" };
+const APP_OPFER = { repo: "Notizblock", vorrat: "kuechenzettel" };
 
 async function laufSorteB(ok) {
   rmSync(BUEHNE, { recursive: true, force: true });
@@ -411,9 +412,9 @@ export async function lauf_(ok) {
     + `— ueberlebt: [${regress.ueberlebt.join(", ") || "nichts"}]`,
     regress.ueberlebt.length === 0);
 
-  /* ── Sorte B, Stand main: der ⟳ von mycel-karte gegen Kuechenzettel ── */
+  /* ── Sorte B, Stand main: der ⟳ von mycel-karte gegen Notizblock ── */
   await laufReparaturB(ok, {
-    opfer: { repo: "Kuechenzettel", vorrat: "kuechenzettel" },
+    opfer: { repo: "Notizblock", vorrat: "kuechenzettel" },
     geprueft: { repo: "mycel-karte" },
     praefix: "mycel-karte-", alterVorrat: "mycel-karte-v1", knopf: "#reloadBtn",
   });

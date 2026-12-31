@@ -339,7 +339,7 @@ der Probe selbst. Mit allen 29 Klonen nicht nachgemessen.
 
 ### 27 · Tote Anker in den Gegenproben zweier Träger (gefunden 2026-10-16)
 
-Kuechenzettel `tests/gegenprobe_knoten.mjs`: drei Anker suchen `?v=3` / `kuechenzettel-v3`, `main`
+Notizblock (bis 2026-12-31 Kuechenzettel) `tests/gegenprobe_knoten.mjs`: drei Anker suchen `?v=3` / `kuechenzettel-v3`, `main`
 stand schon vor dem Rollout auf v8. Mein-In-and-Out-Book `tests/gegenprobe.sh`: neun Anker suchen
 `?v=9`, `main` stand auf v15. Beide Gegenproben melden damit Fälle als tot, die nichts mehr prüfen.
 Gemessen in der S5b-Teil-2-Sitzung, vor ihr schon so. Nicht nebenbei nachgezogen.
@@ -514,7 +514,7 @@ alter Verteiler → `CACHE`-Zeile rot in beiden; neuer Verteiler → Workflow-Ca
 ### ✅ 11 · `tests/vorrat_wirkung.mjs` steht im Läufer — 2026-10-07
 
 Die Probe sagt jetzt **vor** dem ersten Browser, ob ihre Nachbarn
-(`mycel-karte`, `Kuechenzettel`) daliegen. Fehlt einer: Rückgabewert 3 und
+(`mycel-karte`, `Notizblock`) daliegen. Fehlt einer: Rückgabewert 3 und
 `⊘ NACHBAR FEHLT: <genau die fehlenden> —`. `run_alle.mjs` nimmt sie über
 `EINZELN` mit und zählt **nur das Paar** aus Code und Zeile als „nicht
 lauffähig"; eines allein bleibt ROT. Umbenannt wurde sie nicht —
@@ -539,7 +539,7 @@ läuft nur, wer es beim Namen ruft. Dieselbe dritte Art aus `LEHREN.md` § 6
 („eine Probe, die gar nicht im Läufer stand").
 
 **Warum es nicht nebenbei umbenannt wurde:** die Probe holt `mycel-karte` und
-`Kuechenzettel` aus Nachbar-Klonen (`git show origin/main:…`). In einem
+`Notizblock` aus Nachbar-Klonen (`git show origin/main:…`). In einem
 Behälter ohne diese Klone wäre sie **rot**, nicht „nicht lauffähig" — der
 Läufer kennt diesen dritten Ausgang nur für fehlende Pakete. Wer sie
 aufnimmt, braucht zuerst einen „Nachbar fehlt"-Ausgang. Gefahren am

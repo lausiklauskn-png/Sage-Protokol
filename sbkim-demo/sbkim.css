@@ -1,5 +1,5 @@
 /* ── SBKIM-Knoten: Lampen, Siegel, Mycel-Blase oben rechts im Kopf ──────────
-   Bauart In-and-Out-Book / Küchenzettel, KEIN Modul 17 (Sammel-Brief
+   Bauart In-and-Out-Book / Notizblock, KEIN Modul 17 (Sammel-Brief
    2026-10-15, Schritt 4b). Farben aus den :root-Werten der Demo. */
 header{position:relative}
 .netzleiste{position:absolute;top:10px;right:0;display:flex;align-items:center;gap:6px}

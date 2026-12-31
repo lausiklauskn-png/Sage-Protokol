@@ -1,6 +1,7 @@
 {
   "_was": "Auslieferung je Depot, ABGEFRAGT über die GitHub-API (list_workflow_runs, je Depot der jüngste Lauf) am 2026-09-08 gegen 15:10 UTC. Ein Lauf namens 'pages build and deployment' (event dynamic) oder 'Deploy to GitHub Pages' belegt, dass GitHub Pages für das Depot baut und ausliefert. 'laeufeGesamt' zählt ALLE Workflow-Läufe des Depots, nicht nur Pages — bei Depots mit eigener CI (BookLedgerPro, PWA-Toolpoint) ist die Zahl deshalb keine Pages-Zahl. Eine CNAME-Datei belegt einen eigenen Ursprung; sie zu haben schliesst Pages nicht aus, sie nicht zu haben beweist nichts.",
   "_grenze": "Ob eine Pages-Seite ohne Anmeldung lesbar ist (privates Depot mit Pro-Konto), sagt ein Lauf nicht. Das ist der Test im privaten Fenster aus Kimhubs Verfassung.",
+  "_umbenannt": "Notizblock hiess bei der Abfrage Kuechenzettel (umbenannt am 2026-12-31). Die Zahlen sind die von damals.",
   "_stand": "2026-09-08",
   "depots": {
     "Alis-Moderaum": {
@@ -60,7 +61,7 @@
       "zuletzt": "2026-09-08T14:46:14Z",
       "pages": true
     },
-    "Kuechenzettel": {
+    "Notizblock": {
       "laeufeGesamt": 10,
       "letzterLauf": "pages build and deployment",
       "zuletzt": "2026-09-08T15:05:46Z",
