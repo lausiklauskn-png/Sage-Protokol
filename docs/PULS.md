@@ -45,8 +45,10 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 - **Getan:** Modul 01: Öffnen und Heben der Version auch aus zwei Fenstern, neu `update()`; Modul 02: ein Schlüssel je Slot,
   unpassende Visitenkarten werden gerichtet; Modul 03: bestätigtes Laden bleibt, `ladeMitJa()` fragt auch nach „nur vom Gerät“;
   Modul 23: Korpus wird vor der Antwort nachgeholt. Kopien und `mycelknoten.html` nachgezogen. Proben und Gegenproben.
-- **Offen:** unabhängige Prüfung, danach Verteilung in die Apps; kein Gerätetest, kein Lauf mit echtem Modell oder Relais.
-- **Nächster Schritt:** Prüfung durch HS-WPP. Einzelheiten: [`Übergabe`](sessions/archiv/2026-12-28_wettlaeufe-modul-01-02-03-23.md).
+- **Geprüft (Nachtrag 31.12.2026, HS-WPP):** #1240 @ 30d7ed7b unabhängig geprüft und am 28.12. freigegeben, auch die Funde aus #1234. Verteilstand: main 13f6fa28,
+  Module 01, 02, 03, 04, 05, 15, 16b, 18, 22, 23 und 23_ui. Kleiner offener Punkt: `confirm()` in 16b und 23_ui, Enter gilt dort als „OK“.
+- **Offen:** kein Gerätetest, kein Lauf mit echtem Modell oder Relais.
+- **Nächster Schritt:** Verteilung in die Apps mit deren nächster Fassung. Einzelheiten: [`Übergabe`](sessions/archiv/2026-12-28_wettlaeufe-modul-01-02-03-23.md).
 
 ---
 
@@ -54,8 +56,8 @@ auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
 **Getan:** Maske vor dem KI-Richter und Masken-Feld (Pinnwand, Kimboard); Modul 03 Fristen und „nur vom Gerät“;
 keine Klartext-Antwort nach Netzwechsel; Bauregeln.
-**Offen:** alle PRs gemergt; #1234 nicht erneut unabhängig geprüft, kein Gerätetest.
-**Nächster Schritt:** Nachprüfung vor dem Verteilen. Einzelheiten:
+**Offen:** alle PRs gemergt; #1234 allein war nicht zu verteilen, behoben und geprüft mit #1240 (Eintrag oben); kein Gerätetest.
+Einzelheiten:
 [`Übergabe`](sessions/archiv/2026-12-28_ki-richter-maske-und-modell.md).
 
 ---
