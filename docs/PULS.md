@@ -31,6 +31,15 @@ pie showData
 Farb-Mapping verbindlich in [INTERFACES.md §5](INTERFACES.md). Live-Bau-Puls
 auf der [Sage-Page](../index.html) (Karte "Bau-Puls").
 
+## 2026-12-31 · Notizblock statt Küchenzettel (Notizblock-Bausitzung, Auftrag der Hauptsitzung)
+- **Getan:** Klaus hat App und Repo umbenannt, die alte Adresse antwortet mit 404. Nachgezogen: Adressbuch der eingebetteten Mycel-Karte
+  (neuer Schlüssel `notizblock`, die alten führen auf die neue Adresse), `status.json`, DB-SUFFIXE, NETZ-STAND, `auslieferung.json`, drei Proben und Verweise.
+  `vorrat_wirkung` lief mit dem echten Notizblock rot (Prüf-Server kannte `.mjs` nicht), jetzt grün.
+- **Bleibt:** Schublade und Vorrat heißen weiter `kuechenzettel`, dort hängen Daten. Die unterschriebene Spore ist nicht angefasst, sie trägt noch den alten Namen und die alte Adresse.
+- **Offen:** Spore in der App neu erzeugen (Klaus); dieselben zwei Einträge im eigenen Repo `mycel-karte`. **Nächster Schritt:** Prüfung und Merge.
+
+---
+
 ## 2026-12-28 · Wettläufe in Modul 01, 02, 03 und 23 (Bausitzung, Auftrag HS-WPP)
 
 - **Getan:** Modul 01: Öffnen und Heben der Version auch aus zwei Fenstern, neu `update()`; Modul 02: ein Schlüssel je Slot,

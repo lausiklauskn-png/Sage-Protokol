@@ -4,7 +4,7 @@
  * unter Sage-Protokol/sbkim-demo/ dockt an, nicht das private Repo
  * semantic-match-demo).
  *
- * Kopiert von `Kuechenzettel/assets/sbkim-init.js` (feste Lampen-Leiste, KEIN
+ * Kopiert von `Notizblock/assets/sbkim-init.js` (feste Lampen-Leiste, KEIN
  * Modul 17). Abweichung: die Demo liegt IM Sage-Depot und lädt die Module
  * DIREKT aus dem Kanon (`../src/modules/`) — es gibt keine Kopien, die
  * zurückhängen könnten. Eigene Schublade `sbkimdemo` (steht zusätzlich im

@@ -4,7 +4,7 @@
  * ⚠ DER ANLASS (PFLEGE-LISTE § 11, gemessen 2026-09-28): `run_alle.mjs`
  * sammelte nur `smoke_*`, und `vorrat_wirkung.mjs` lief nie — es lief nur,
  * wer es beim Namen rief. Aufnehmen ging nicht nebenbei: ohne die Nachbar-
- * Klone `mycel-karte` und `Kuechenzettel` warf die Probe, und der Läufer kennt
+ * Klone `mycel-karte` und `Notizblock` warf die Probe, und der Läufer kennt
  * „nicht lauffähig" bis dahin nur für fehlende Pakete.
  *
  * Gemessen wird in VIER Teilen, und keiner ersetzt einen anderen:
@@ -47,13 +47,13 @@ try {
   const r1 = fahre(join(HIER, "vorrat_wirkung.mjs"), { VORRAT_NETZ: leer, ARBEITSKOPIE: "" });
   ok(`ohne Nachbarn endet vorrat_wirkung mit 3 (gemessen: ${r1.code})`, r1.code === 3);
   ok("… und sagt „⊘ NACHBAR FEHLT“ mit beiden Namen",
-    /^⊘ NACHBAR FEHLT: mycel-karte, Kuechenzettel —/m.test(r1.text));
+    /^⊘ NACHBAR FEHLT: mycel-karte, Notizblock —/m.test(r1.text));
 
   const halb = join(tmp, "netz-halb");
   mkdirSync(join(halb, "mycel-karte", ".git"), { recursive: true });
   const r2 = fahre(join(HIER, "vorrat_wirkung.mjs"), { VORRAT_NETZ: halb, ARBEITSKOPIE: "" });
   ok("mit nur einem Nachbarn nennt sie GENAU den fehlenden",
-    r2.code === 3 && /^⊘ NACHBAR FEHLT: Kuechenzettel —/m.test(r2.text));
+    r2.code === 3 && /^⊘ NACHBAR FEHLT: Notizblock —/m.test(r2.text));
 
   /* ── 2 · der echte Läufer ── */
   const r3b = spawnSync("node", [join(HIER, "run_alle.mjs"), "vorrat_wirkung"],
@@ -63,7 +63,7 @@ try {
     /\n1 Proben \(Filter: vorrat_wirkung\)/.test(t3));
   ok("… und zählt sie ohne Nachbarn als NICHT LAUFFÄHIG, nicht rot",
     /0 grün, 0 rot, 1 nicht lauffähig/.test(t3) && r3b.status === 0);
-  ok("… mit dem Grund „Nachbar-Klon …“", /Nachbar-Klon mycel-karte, Kuechenzettel fehlt/.test(t3));
+  ok("… mit dem Grund „Nachbar-Klon …“", /Nachbar-Klon mycel-karte, Notizblock fehlt/.test(t3));
 
   /* ── 3 + 4 · der Läufer ist eng (an einer Kopie) ── */
   const k = join(tmp, "kopie", "tests");
